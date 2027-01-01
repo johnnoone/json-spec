@@ -15,7 +15,7 @@ from urllib.parse import quote, unquote
 from .exceptions import (
     ExtractError,
     LastElement,
-    OutOfBounds,  # noqa
+    OutOfBounds,
     OutOfRange,
     ParseError,
     RefError,

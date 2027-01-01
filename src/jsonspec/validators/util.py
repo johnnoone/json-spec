@@ -318,7 +318,7 @@ def rfc3339_to_datetime(data):
     except ValueError:
         raise ValueError(
             f"date-time {data!r} is not a valid rfc3339 date representation"
-        )  # noqa
+        )
 
 
 def validate_css_color(obj):

@@ -72,7 +72,7 @@ def compile(schema, pointer, context, scope=None):
             compiled = compile(attrs["additional_items"], subpointer, context, scope)
             attrs["additional_items"] = compiled
         elif not isinstance(attrs["additional_items"], bool):
-            raise CompilationError("wrong type for additional_items", schema)  # noqa
+            raise CompilationError("wrong type for additional_items", schema)
 
     if "additionalProperties" in schm:
         attrs["additional_properties"] = schm.pop("additionalProperties")
@@ -83,7 +83,7 @@ def compile(schema, pointer, context, scope=None):
         elif not isinstance(attrs["additional_properties"], bool):
             raise CompilationError(
                 "additionalProperties must be an object or boolean", schema
-            )  # noqa
+            )
 
     if "dependencies" in schm:
         attrs["dependencies"] = schm.pop("dependencies")
@@ -98,7 +98,7 @@ def compile(schema, pointer, context, scope=None):
             elif not isinstance(value, str):
                 raise CompilationError(
                     "dependencies must be an array, object or string", schema
-                )  # noqa
+                )
 
     if "disallow" in schm:
         attrs["disallow"] = schm.pop("disallow")
@@ -112,9 +112,9 @@ def compile(schema, pointer, context, scope=None):
                 elif not isinstance(value, str):
                     raise CompilationError(
                         "disallow must be an object or string", schema
-                    )  # noqa
+                    )
         elif not isinstance(attrs["disallow"], str):
-            raise CompilationError("disallow must be an array or string", schema)  # noqa
+            raise CompilationError("disallow must be an array or string", schema)
 
     if "divisibleBy" in schm:
         attrs["divisible_by"] = schm.pop("divisibleBy")
@@ -129,12 +129,12 @@ def compile(schema, pointer, context, scope=None):
     if "exclusiveMaximum" in schm:
         attrs["exclusive_maximum"] = schm.pop("exclusiveMaximum")
         if not isinstance(attrs["exclusive_maximum"], bool):
-            raise CompilationError("exclusiveMaximum must be a boolean", schema)  # noqa
+            raise CompilationError("exclusiveMaximum must be a boolean", schema)
 
     if "exclusiveMinimum" in schm:
         attrs["exclusive_minimum"] = schm.pop("exclusiveMinimum")
         if not isinstance(attrs["exclusive_minimum"], bool):
-            raise CompilationError("exclusiveMinimum must be a boolean", schema)  # noqa
+            raise CompilationError("exclusiveMinimum must be a boolean", schema)
 
     if "extends" in schm:
         attrs["extends"] = schm.pop("extends")
@@ -145,7 +145,7 @@ def compile(schema, pointer, context, scope=None):
             for index, value in enumerate(attrs["extends"]):
                 attrs["extends"][index] = compile(value, subpointer, context, scope)
         else:
-            raise CompilationError("extends must be an object or array", schema)  # noqa
+            raise CompilationError("extends must be an object or array", schema)
 
     if "format" in schm:
         attrs["format"] = schm.pop("format")
@@ -160,13 +160,13 @@ def compile(schema, pointer, context, scope=None):
             attrs["items"] = [
                 compile(element, subpointer, context, scope)
                 for element in attrs["items"]
-            ]  # noqa
+            ]
         elif isinstance(attrs["items"], dict):
             # value must be a json schema
-            attrs["items"] = compile(attrs["items"], subpointer, context, scope)  # noqa
+            attrs["items"] = compile(attrs["items"], subpointer, context, scope)
         else:
             # should be a boolean
-            raise CompilationError("wrong type for items", schema)  # noqa
+            raise CompilationError("wrong type for items", schema)
 
     if "maximum" in schm:
         attrs["maximum"] = schm.pop("maximum")
@@ -207,7 +207,7 @@ def compile(schema, pointer, context, scope=None):
     if "patternProperties" in schm:
         attrs["pattern_properties"] = schm.pop("patternProperties")
         if not isinstance(attrs["pattern_properties"], dict):
-            raise CompilationError("patternProperties must be an object", schema)  # noqa
+            raise CompilationError("patternProperties must be an object", schema)
         for name, value in attrs["pattern_properties"].items():
             _check_pattern(name, schema)
             subpointer = pointer_join(pointer, "patternProperties", name)
@@ -236,9 +236,9 @@ def compile(schema, pointer, context, scope=None):
                     subpointer = pointer_join(pointer, "type", index)
                     attrs["type"][index] = compile(value, subpointer, context, scope)
                 elif not isinstance(value, str):
-                    raise CompilationError("type must be an object or string", schema)  # noqa
+                    raise CompilationError("type must be an object or string", schema)
         elif not isinstance(attrs["type"], str):
-            raise CompilationError("type must be an array or string", schema)  # noqa
+            raise CompilationError("type must be an array or string", schema)
 
     if "uniqueItems" in schm:
         attrs["unique_items"] = schm.pop("uniqueItems")
@@ -481,7 +481,7 @@ class Draft03Validator(Validator):
                 validator = items
                 for index, element in enumerate(obj):
                     with self.catch_fail():
-                        obj[index] = validator(element, pointer_join(pointer, index))  # noqa
+                        obj[index] = validator(element, pointer_join(pointer, index))
                 return obj
             elif isinstance(items, (list, tuple)):
                 additionals = self.attrs["additional_items"]
@@ -501,7 +501,7 @@ class Draft03Validator(Validator):
                                 )
                                 continue
                             validator = additionals
-                        obj[index] = validator(element, pointer_join(pointer, index))  # noqa
+                        obj[index] = validator(element, pointer_join(pointer, index))
                 return obj
             else:
                 raise NotImplementedError(items)
@@ -525,7 +525,7 @@ class Draft03Validator(Validator):
         if "maximum" in self.attrs:
             if obj > self.attrs["maximum"]:
                 self.fail("Too big number", obj, pointer)
-            if self.attrs["exclusive_maximum"] and obj == self.attrs["maximum"]:  # noqa
+            if self.attrs["exclusive_maximum"] and obj == self.attrs["maximum"]:
                 self.fail("Too big number", obj, pointer)
         return obj
 
@@ -547,7 +547,7 @@ class Draft03Validator(Validator):
         if "minimum" in self.attrs:
             if obj < self.attrs["minimum"]:
                 self.fail("Too low number", obj, pointer)
-            if self.attrs["exclusive_minimum"] and obj == self.attrs["minimum"]:  # noqa
+            if self.attrs["exclusive_minimum"] and obj == self.attrs["minimum"]:
                 self.fail("Too low number", obj, pointer)
         return obj
 
@@ -566,7 +566,7 @@ class Draft03Validator(Validator):
             if name in obj:
                 with self.catch_fail():
                     pending.discard(name)
-                    obj[name] = validator(obj[name], pointer_join(pointer, name))  # noqa
+                    obj[name] = validator(obj[name], pointer_join(pointer, name))
                     validated.add(name)
             elif not validator.is_optional():
                 self.fail("Required property", obj, pointer)
@@ -577,7 +577,7 @@ class Draft03Validator(Validator):
                 if regex.search(name):
                     with self.catch_fail():
                         pending.discard(name)
-                        obj[name] = validator(obj[name], pointer_join(pointer, name))  # noqa
+                        obj[name] = validator(obj[name], pointer_join(pointer, name))
                         validated.add(name)
 
         if not pending:
@@ -588,7 +588,7 @@ class Draft03Validator(Validator):
 
         if self.attrs["additional_properties"] is False:
             if len(obj) > len(validated):
-                self.fail("Additional properties are forbidden", obj, pointer)  # noqa
+                self.fail("Additional properties are forbidden", obj, pointer)
             return obj
 
         validator = self.attrs["additional_properties"]
