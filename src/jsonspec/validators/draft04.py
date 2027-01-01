@@ -326,6 +326,7 @@ class Draft04Validator(Validator):
         obj = validator.validate_not(obj, pointer)
         # the subschemas check the data as given; the defaults they fill in
         # join the result once this schema has checked it too
+        given = obj
         filled = [
             validator.validate_all_of(obj, pointer),
             validator.validate_any_of(obj, pointer),
@@ -355,7 +356,9 @@ class Draft04Validator(Validator):
             obj = validator.validate_format(obj, pointer)
 
         for defaults in filled:
-            obj = merge_defaults(obj, defaults)
+            # a combinator the schema lacks hands the value back as it is
+            if defaults is not given:
+                obj = merge_defaults(obj, defaults)
 
         if validator.errors:
             raise ValidationError("multiple errors", obj, errors=validator.errors)
@@ -384,6 +387,8 @@ class Draft04Validator(Validator):
         return "default" in self.attrs
 
     def validate_all_of(self, obj, pointer=None):
+        if "all_of" not in self.attrs:
+            return obj
         filled = deepcopy(obj)
         for validator in self.attrs.get("all_of", []):
             filled = merge_defaults(filled, validator(obj))
