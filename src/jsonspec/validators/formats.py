@@ -7,7 +7,8 @@ jsonspec.validators.formats
 import logging
 from functools import partial
 
-from jsonspec._compat import PackageNotFoundError, load_entry_points
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import entry_points as load_entry_points
 
 from .exceptions import CompilationError
 

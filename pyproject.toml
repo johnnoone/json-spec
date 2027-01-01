@@ -1,13 +1,13 @@
-[tool.poetry]
+[project]
 name = "json-spec"
-version = "0.12.0"
+dynamic = ["version"]
 description = "Implements JSON Schema, JSON Pointer and JSON Reference."
-authors = ["Xavier Barbosa <clint.northwood@gmail.com>"]
-license = "BSD-3-Clause"
 readme = "README.rst"
-homepage = "https://json-spec.readthedocs.org"
-repository = "https://github.com/johnnoone/json-spec"
-documentation = "https://json-spec.readthedocs.org"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+authors = [{ name = "Xavier Barbosa", email = "clint.northwood@gmail.com" }]
+requires-python = ">=3.11"
+dependencies = []
 keywords = [
     "json",
     "utilitaries",
@@ -19,25 +19,32 @@ keywords = [
 classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: Console",
-    "Environment :: OpenStack",
     "Intended Audience :: Developers",
     "Intended Audience :: Information Technology",
-    "License :: OSI Approved :: Apache Software License",
     "Operating System :: OS Independent",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
 ]
-packages = [{ include = "jsonspec", from = "src" }]
 
-# include = [ "jsonspec/misc/schemas/**/*.json" ]
-
-[tool.poetry.extras]
+[project.optional-dependencies]
 cli = ["termcolor"]
 
-[tool.poetry.scripts]
+[project.urls]
+Homepage = "https://json-spec.readthedocs.io"
+Documentation = "https://json-spec.readthedocs.io"
+Repository = "https://github.com/johnnoone/json-spec"
+Issues = "https://github.com/johnnoone/json-spec/issues"
+
+[project.scripts]
 json = "jsonspec.cli:main"
 
-[tool.poetry.plugins."jsonspec.cli.commands"]
+[project.entry-points."jsonspec.cli.commands"]
 validate = "jsonspec.cli:ValidateCommand"
 extract = "jsonspec.cli:ExtractCommand"
 add = "jsonspec.cli:AddCommand"
@@ -47,10 +54,10 @@ move = "jsonspec.cli:MoveCommand"
 copy = "jsonspec.cli:CopyCommand"
 check = "jsonspec.cli:CheckCommand"
 
-[tool.poetry.plugins."jsonspec.reference.contributions"]
+[project.entry-points."jsonspec.reference.contributions"]
 spec = "jsonspec.reference.providers:SpecProvider"
 
-[tool.poetry.plugins."jsonspec.validators.formats"]
+[project.entry-points."jsonspec.validators.formats"]
 email = "jsonspec.validators.util:validate_email"
 hostname = "jsonspec.validators.util:validate_hostname"
 ipv4 = "jsonspec.validators.util:validate_ipv4"
@@ -64,17 +71,51 @@ uri = "jsonspec.validators.util:validate_uri"
 "utc.time" = "jsonspec.validators.util:validate_utc_time"
 "utc.millisec" = "jsonspec.validators.util:validate_utc_millisec"
 
-[tool.poetry.dependencies]
-python = "^3.10"
-termcolor = { version = "*", optional = true }
-importlib-metadata = { version = ">=5.0.0", python = "<3.10" }
-
-[tool.poetry.dev-dependencies]
-pytest = "*"
-pytest-cov = "*"
-pytest-flake8 = "*"
-black = "*"
+[dependency-groups]
+dev = [
+    "pytest>=9",
+    "pytest-cov>=7",
+    "ruff>=0.17",
+    "termcolor",
+]
 
 [build-system]
-requires = ["poetry-core>=1.0.0"]
-build-backend = "poetry.core.masonry.api"
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/jsonspec/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/jsonspec"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+    "/tests",
+    "/docs",
+    "/AUTHORS",
+    "/CONTRIBUTING.rst",
+    "/HISTORY.rst",
+]
+exclude = ["/docs/_build"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config"]
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+source = ["jsonspec"]
+branch = true
+
+[tool.coverage.html]
+title = "json-spec coverage report"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 88
+extend-exclude = ["tests/suite", "docs"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]

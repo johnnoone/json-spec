@@ -13,7 +13,7 @@ from functools import wraps
 from textwrap import dedent
 
 from jsonspec import driver
-from jsonspec._compat import load_entry_points
+from importlib.metadata import entry_points as load_entry_points
 
 try:
     from termcolor import colored

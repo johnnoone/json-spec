@@ -1,34 +1,36 @@
 Json Spec
 =========
 
-.. image:: https://badge.fury.io/py/json-spec.png
-    :target: http://badge.fury.io/py/json-spec
+.. image:: https://img.shields.io/pypi/v/json-spec.svg
+    :target: https://pypi.org/project/json-spec/
 
-.. image:: https://travis-ci.org/johnnoone/json-spec.png?branch=master
-    :target: https://travis-ci.org/johnnoone/json-spec
+.. image:: https://img.shields.io/pypi/pyversions/json-spec.svg
+    :target: https://pypi.org/project/json-spec/
+
+.. image:: https://github.com/johnnoone/json-spec/actions/workflows/ci.yml/badge.svg?branch=master
+    :target: https://github.com/johnnoone/json-spec/actions/workflows/ci.yml
 
 This library implements several JSON specs, like `JSON Schema`_,
 `JSON Reference`_ and `JSON Pointer`_:
 
-* It works on python 3.6 and above
+* It works on every supported Python version (3.11 and above)
 * It is release under the `BSD license`_
 
 
 Installation
 ------------
 
-This library has only weak dependencies. You can simply use pip::
+This library has no required dependencies. You can simply use pip::
 
     $ pip install json-spec
 
-Regading you needs, you can install more features. For example, this command
-will enable colorated messages::
+or uv::
 
-    $ pip install json-spec[cli]
+    $ uv add json-spec
 
-This one will enable ip format for json schema::
+The ``cli`` extra enables colored messages in the command line::
 
-    $ pip install json-spec[ip]
+    $ pip install "json-spec[cli]"
 
 ...
 
