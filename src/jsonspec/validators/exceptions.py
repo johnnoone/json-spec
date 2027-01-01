@@ -12,7 +12,7 @@ from collections import defaultdict
 class CompilationError(Exception):
     """Raised while schema parsing"""
 
-    def __init__(self, message, schema):
+    def __init__(self, message, schema=None):
         super(CompilationError, self).__init__(message, schema)
         self.schema = schema
 

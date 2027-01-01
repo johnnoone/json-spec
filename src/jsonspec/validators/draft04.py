@@ -7,18 +7,21 @@ Implements JSON Schema draft04.
 
 import logging
 import re
+from collections.abc import Mapping
 from copy import deepcopy
 from decimal import Decimal
-from urllib.parse import urljoin
+from fractions import Fraction
+from math import isfinite
 
-from jsonspec import driver as json
+from jsonspec.validators.ecma import ecma_regex
 from jsonspec.validators.exceptions import ValidationError
 from jsonspec.validators.pointer_util import pointer_join
-from jsonspec.validators.util import uncamel
+from jsonspec.validators.util import json_key, merge_defaults, ref_uri, uncamel
 
 from .bases import ReferenceValidator, Validator
 from .exceptions import CompilationError
 from .factorize import register
+from .scopes import join_uri
 
 __all__ = ["compile", "Draft04Validator"]
 
@@ -27,6 +30,14 @@ number_types = (int, float, Decimal)
 logger = logging.getLogger(__name__)
 
 
+def _check_pattern(pattern, schema):
+    try:
+        ecma_regex(pattern)
+    except re.error as error:
+        raise CompilationError("{!r} is not a regex: {}".format(pattern, error), schema)
+
+
+@register(spec="http://json-schema.org/draft-04/hyper-schema#")
 @register(spec="http://json-schema.org/draft-04/schema#")
 def compile(schema, pointer, context, scope=None):
     """
@@ -42,12 +53,15 @@ def compile(schema, pointer, context, scope=None):
     .. _`JSON Schema`: http://json-schema.org
     """
 
+    if not isinstance(schema, Mapping):
+        raise CompilationError("a schema is an object", schema)
     schm = deepcopy(schema)
 
-    scope = urljoin(scope or str(pointer), schm.pop("id", None))
-
-    if "$ref" in schema:
-        return ReferenceValidator(urljoin(scope, schema["$ref"]), context)
+    scope = scope or str(pointer)
+    if isinstance(schema.get("$ref"), str):
+        # a $ref stands for its target: its siblings, id too, are ignored
+        return ReferenceValidator(ref_uri(scope, schema["$ref"]), context)
+    scope = join_uri(scope, schm.pop("id", None))
 
     attrs = {}
 
@@ -220,6 +234,7 @@ def compile(schema, pointer, context, scope=None):
         attrs["pattern"] = schm.pop("pattern")
         if not isinstance(attrs["pattern"], str):
             raise CompilationError("pattern must be a string", schema)
+        _check_pattern(attrs["pattern"], schema)
 
     if "properties" in schm:
         attrs["properties"] = schm.pop("properties")
@@ -235,6 +250,7 @@ def compile(schema, pointer, context, scope=None):
         if not isinstance(attrs["pattern_properties"], dict):
             raise CompilationError("patternProperties must be an object", schema)  # noqa
         for subname, subschema in attrs["pattern_properties"].items():
+            _check_pattern(subname, schema)
             subpointer = pointer_join(pointer, "patternProperties", subname)
             compiled = compile(subschema, subpointer, context, scope)
             attrs["pattern_properties"][subname] = compiled
@@ -308,9 +324,13 @@ class Draft04Validator(Validator):
         obj = validator.validate_enum(obj, pointer)
         obj = validator.validate_type(obj, pointer)
         obj = validator.validate_not(obj, pointer)
-        obj = validator.validate_all_of(obj, pointer)
-        obj = validator.validate_any_of(obj, pointer)
-        obj = validator.validate_one_of(obj, pointer)
+        # the subschemas check the data as given; the defaults they fill in
+        # join the result once this schema has checked it too
+        filled = [
+            validator.validate_all_of(obj, pointer),
+            validator.validate_any_of(obj, pointer),
+            validator.validate_one_of(obj, pointer),
+        ]
 
         if self.is_array(obj):
             obj = validator.validate_items(obj, pointer)
@@ -333,6 +353,9 @@ class Draft04Validator(Validator):
             obj = validator.validate_min_length(obj, pointer)
             obj = validator.validate_pattern(obj, pointer)
             obj = validator.validate_format(obj, pointer)
+
+        for defaults in filled:
+            obj = merge_defaults(obj, defaults)
 
         if validator.errors:
             raise ValidationError("multiple errors", obj, errors=validator.errors)
@@ -361,9 +384,10 @@ class Draft04Validator(Validator):
         return "default" in self.attrs
 
     def validate_all_of(self, obj, pointer=None):
+        filled = deepcopy(obj)
         for validator in self.attrs.get("all_of", []):
-            obj = validator(obj)
-        return obj
+            filled = merge_defaults(filled, validator(obj))
+        return filled
 
     def validate_any_of(self, obj, pointer=None):
         if "any_of" in self.attrs:
@@ -395,7 +419,8 @@ class Draft04Validator(Validator):
 
     def validate_enum(self, obj, pointer=None):
         if "enum" in self.attrs:
-            if obj not in self.attrs["enum"]:
+            key = json_key(obj)
+            if not any(key == json_key(value) for value in self.attrs["enum"]):
                 self.fail("Forbidden value", obj, pointer)
         return obj
 
@@ -426,8 +451,7 @@ class Draft04Validator(Validator):
             try:
                 return self.formats[substituted](obj)
             except ValidationError as error:
-                logger.error(error)
-                self.fail("Forbidden value", obj, pointer)
+                self.fail(error.args[0], obj, pointer)
         return obj
 
     def validate_items(self, obj, pointer=None):
@@ -534,9 +558,12 @@ class Draft04Validator(Validator):
 
     def validate_multiple_of(self, obj, pointer=None):
         if "multiple_of" in self.attrs:
-            factor = Decimal(str(self.attrs["multiple_of"]))
-            orig = Decimal(str(obj))
-            if orig % factor != 0:
+            # exact at any magnitude, where Decimal runs out of precision
+            factor = Fraction(str(self.attrs["multiple_of"]))
+            # an infinite or NaN float (json reads 1e400 so) is no multiple
+            if (isinstance(obj, float) and not isfinite(obj)) or Fraction(
+                str(obj)
+            ) % factor != 0:
                 self.fail("Forbidden value", obj, pointer)
         return obj
 
@@ -571,7 +598,7 @@ class Draft04Validator(Validator):
     def validate_pattern(self, obj, pointer=None):
         if "pattern" in self.attrs:
             pattern = self.attrs["pattern"]
-            if re.search(pattern, obj):
+            if ecma_regex(pattern).search(obj):
                 return obj
             self.fail("Forbidden value", obj, pointer)
         return obj
@@ -593,7 +620,7 @@ class Draft04Validator(Validator):
 
         for pattern, validator in self.attrs["pattern_properties"].items():
             for name in sorted(obj.keys()):
-                if re.search(pattern, name):
+                if ecma_regex(pattern).search(name):
                     with self.catch_fail():
                         pending.discard(name)
                         obj[name] = validator(obj[name], pointer_join(pointer, name))  # noqa
@@ -651,7 +678,7 @@ class Draft04Validator(Validator):
 
     def validate_unique_items(self, obj, pointer=None):
         if self.attrs.get("unique_items"):
-            if len(obj) > len(set(json.dumps(element) for element in obj)):
+            if len(obj) > len({json_key(element) for element in obj}):
                 self.fail("Elements must be unique", obj, pointer)
         return obj
 

@@ -8,12 +8,13 @@ import ipaddress
 import logging
 import re
 import time
-from copy import deepcopy
+from collections.abc import Mapping, MutableMapping, MutableSequence, Sequence
 from datetime import date, datetime, timedelta, tzinfo
 from decimal import Decimal
-from urllib.parse import urlparse
 
+from .ecma import ecma_regex
 from .exceptions import ValidationError
+from .scopes import join_uri
 
 __all__ = []
 
@@ -21,9 +22,49 @@ number_types = (int, float, Decimal)
 
 logger = logging.getLogger(__name__)
 
-HOSTNAME_TOKENS = re.compile(r"(?!-)[a-z\d-]{1,63}(?<!-)$", re.IGNORECASE)
-HOSTNAME_LAST_TOKEN = re.compile(r"[a-z]+$", re.IGNORECASE)
-EMAIL = re.compile(r"[^@]+@[^@]+\.[^@]+")
+HOSTNAME_TOKENS = re.compile(r"(?!-)[a-z0-9-]{1,63}(?<!-)\Z", re.IGNORECASE | re.ASCII)
+# RFC 5322, section 3.4.1 addr-spec, in ASCII: a non-ASCII address is an
+# idn-email, a format draft 7 brought
+_ATEXT = "[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]"
+_DOT_ATOM = "{0}+(?:\\.{0}+)*".format(_ATEXT)
+_QUOTED = r'"(?:[\x20\x21\x23-\x5b\x5d-\x7e]|\\[\x20-\x7e])*"'
+_LABEL = "[A-Za-z0-9-]+"
+EMAIL = re.compile(
+    "(?:{0}|{1})@(?:{2}(?:\\.{2})*|\\[[\x21-\x5a\x5e-\x7e]*\\])\\Z".format(
+        _DOT_ATOM, _QUOTED, _LABEL
+    )
+)
+
+# RFC 3339, section 5.6
+_DATE = r"(?P<year>[0-9]{4})-(?P<month>[0-9]{2})-(?P<day>[0-9]{2})"
+_TIME = r"(?P<hour>[0-9]{2}):(?P<minute>[0-9]{2}):(?P<second>[0-9]{2})"
+_OFFSET = (
+    r"(?:[Zz]|(?P<sign>[+-])(?P<offset_hour>[0-9]{2}):(?P<offset_minute>[0-9]{2}))"
+)
+FULL_DATE = re.compile(_DATE + r"\Z")
+PARTIAL_TIME = re.compile(_TIME + r"\Z")
+DATE_TIME = re.compile(_DATE + "[Tt]" + _TIME + r"(?:\.[0-9]+)?" + _OFFSET + r"\Z")
+UTC_DATE_TIME = re.compile(_DATE + "[Tt]" + _TIME + r"(?:\.[0-9]+)?[Zz]\Z")
+
+# RFC 3986, appendix A
+_PCT = "%[0-9A-Fa-f]{2}"
+_UNRESERVED_SUB = r"A-Za-z0-9._~!$&'()*+,;=\-"
+_PCHAR = "(?:[" + _UNRESERVED_SUB + ":@]|" + _PCT + ")"
+URI = re.compile(
+    r"[A-Za-z][A-Za-z0-9+.-]*:"
+    r"(?://"
+    # authority: [ userinfo "@" ] host [ ":" port ]
+    r"(?:(?:[" + _UNRESERVED_SUB + ":]|" + _PCT + ")*@)?"
+    r"(?:\[(?P<literal>[^\[\]/?#@]*)\]|(?:[" + _UNRESERVED_SUB + "]|" + _PCT + ")*)"
+    r"(?::[0-9]*)?"
+    r"(?:/" + _PCHAR + "*)*"
+    # or a path with no authority
+    r"|/?(?:" + _PCHAR + "+(?:/" + _PCHAR + "*)*)?)"
+    r"(?:\?(?:" + _PCHAR + "|[/?])*)?"
+    r"(?:#(?:" + _PCHAR + r"|[/?])*)?\Z"
+)
+# IPvFuture = "v" 1*HEXDIG "." 1*( unreserved / sub-delims / ":" )
+IP_FUTURE = re.compile(r"[vV][0-9A-Fa-f]+\.[" + _UNRESERVED_SUB + r":]+\Z")
 
 CSS_COLORS = set(
     [
@@ -171,6 +212,60 @@ CSS_COLORS = set(
 )
 
 
+def ref_uri(scope, ref):
+    """Resolve ``ref`` against ``scope``.
+
+    The JSON pointer in its fragment stays percent-encoded (RFC 6901,
+    section 6): DocumentPointer decodes it.
+    """
+    return join_uri(scope, ref)
+
+
+def json_key(obj):
+    """A hashable key under which equal JSON values, and only those, meet.
+
+    Unlike Python, JSON tells ``true`` from ``1`` and ``false`` from ``0``,
+    holds ``1`` and ``1.0`` equal, and ignores the order of object members.
+    """
+    if isinstance(obj, bool) or obj is None or isinstance(obj, str):
+        return (type(obj).__name__, obj)
+    if isinstance(obj, (int, float, Decimal)):
+        if obj == obj and obj not in (float("inf"), float("-inf")) and obj == int(obj):
+            obj = int(obj)
+        return ("number", obj)
+    if isinstance(obj, Mapping):
+        return (
+            "object",
+            frozenset((key, json_key(value)) for key, value in obj.items()),
+        )
+    if isinstance(obj, Sequence):
+        return ("array", tuple(json_key(element) for element in obj))
+    return (type(obj).__name__, obj)
+
+
+def merge_defaults(obj, filled):
+    """Fill into ``obj`` the members ``filled`` has and ``obj`` lacks.
+
+    ``filled`` is ``obj`` as a subschema returned it, its defaults filled
+    in. The members ``obj`` already has keep their value.
+    """
+    if isinstance(obj, MutableMapping) and isinstance(filled, Mapping):
+        for key, value in filled.items():
+            if key not in obj:
+                obj[key] = value
+            else:
+                obj[key] = merge_defaults(obj[key], value)
+    elif (
+        isinstance(obj, MutableSequence)
+        and isinstance(filled, Sequence)
+        and not isinstance(filled, str)
+        and len(obj) == len(filled)
+    ):
+        for i, value in enumerate(filled):
+            obj[i] = merge_defaults(obj[i], value)
+    return obj
+
+
 def uncamel(name):
     """converts camelcase to underscore
     >>> uncamel('fooBar')
@@ -239,43 +334,69 @@ def validate_css_color(obj):
     return obj
 
 
-def validate_rfc3339_datetime(obj):
+def _match(pattern, obj):
+    return pattern.match(obj) if isinstance(obj, str) else None
+
+
+def _valid_date(match):
     try:
-        rfc3339_to_datetime(obj)
+        date(int(match["year"]), int(match["month"]), int(match["day"]))
     except ValueError:
-        raise ValidationError("{!r} is not a valid datetime", obj)
+        return False
+    return True
+
+
+def _valid_time(match):
+    """Tells if the time of ``match`` exists, leap seconds included."""
+    hour, minute, second = (
+        int(match["hour"]),
+        int(match["minute"]),
+        int(match["second"]),
+    )
+    offset = 0
+    if match.re.groupindex.get("sign") and match["sign"]:
+        offset_hour, offset_minute = (
+            int(match["offset_hour"]),
+            int(match["offset_minute"]),
+        )
+        if offset_hour > 23 or offset_minute > 59:
+            return False
+        offset = (offset_hour * 60 + offset_minute) * (
+            1 if match["sign"] == "+" else -1
+        )
+    if hour > 23 or minute > 59 or second > 60:
+        return False
+    if second == 60:
+        # a leap second ends a UTC day
+        return (hour * 60 + minute - offset) % (24 * 60) == 23 * 60 + 59
+    return True
+
+
+def validate_rfc3339_datetime(obj):
+    match = _match(DATE_TIME, obj)
+    if not (match and _valid_date(match) and _valid_time(match)):
+        raise ValidationError("{!r} is not a valid datetime".format(obj), obj)
     return obj
 
 
 def validate_utc_datetime(obj):
-    if not obj.endswith("Z"):
-        raise ValidationError("{!r} is not a valid datetime", obj)
-    obj = obj[:-1]
-    if "." in obj:
-        obj, milli = obj.split(".", 1)
-        if not milli.isdigit():
-            raise ValidationError("{!r} is not a valid datetime", obj)
-
-    try:
-        time.strptime(obj, "%Y-%m-%dT%H:%M:%S")
-    except ValueError:
-        raise ValidationError("{!r} is not a valid datetime", obj)
+    match = _match(UTC_DATE_TIME, obj)
+    if not (match and _valid_date(match) and _valid_time(match)):
+        raise ValidationError("{!r} is not a valid datetime".format(obj), obj)
     return obj
 
 
 def validate_utc_date(obj):
-    try:
-        time.strptime(obj, "%Y-%m-%d")
-    except (TypeError, ValueError):
-        raise ValidationError("{!r} is not a valid date", obj)
+    match = _match(FULL_DATE, obj)
+    if not (match and _valid_date(match)):
+        raise ValidationError("{!r} is not a valid date".format(obj), obj)
     return obj
 
 
 def validate_utc_time(obj):
-    try:
-        time.strptime(obj, "%H:%M:%S")
-    except (TypeError, ValueError):
-        raise ValidationError("{!r} is not a valid time", obj)
+    match = _match(PARTIAL_TIME, obj)
+    if not (match and _valid_time(match) and match["second"] != "60"):
+        raise ValidationError("{!r} is not a valid time".format(obj), obj)
     return obj
 
 
@@ -285,29 +406,28 @@ def validate_utc_millisec(obj):
             raise TypeError
         datetime.fromtimestamp(obj / 1000)
     except (TypeError, ValueError):
-        raise ValidationError("{!r} is not a valid utc millis", obj)
+        raise ValidationError("{!r} is not a valid utc millis".format(obj), obj)
     return obj
 
 
 def validate_email(obj):
-    if not EMAIL.match(obj):
-        raise ValidationError("{!r} is not defined")
+    if not _match(EMAIL, obj):
+        raise ValidationError("{!r} is not a valid email".format(obj), obj)
     return obj
 
 
 def validate_hostname(obj):
     try:
-        host = deepcopy(obj)
-        if len(host) > 255:
+        host = obj
+        if not host or len(host) > 255:
             raise ValueError
-        if host[-1] == ".":
-            host = host[:-1]
         tokens = host.split(".")
         if not all(HOSTNAME_TOKENS.match(x) for x in tokens):
             raise ValueError
-        if not HOSTNAME_LAST_TOKEN.search(tokens[-1]):
+        if tokens[-1].isdigit():
+            # a top-level label is never all digits (RFC 3696, section 2)
             raise ValueError
-    except ValueError:
+    except (TypeError, ValueError):
         raise ValidationError("{!r} is not a valid hostname".format(obj))
     return obj
 
@@ -324,6 +444,9 @@ def validate_ipv4(obj):
 def validate_ipv6(obj):
     try:
         obj = str(obj)
+        if "%" in obj:
+            # a zone id qualifies an address, it is not part of it
+            raise ipaddress.AddressValueError(obj)
         ipaddress.IPv6Address(obj)
     except (ipaddress.AddressValueError, ipaddress.NetmaskValueError):
         raise ValidationError("{!r} does not appear to be an IPv6 address".format(obj))
@@ -331,22 +454,31 @@ def validate_ipv6(obj):
 
 
 def validate_regex(obj):
-    # TODO implement ECMA 262 regex
-    import re
-
     try:
-        re.compile(obj)
-    except Exception as error:
-        raise ValidationError("Not a regex", obj) from error
+        ecma_regex(obj)
+    except re.error as error:
+        # ECMA 262 allows it; only Python's re cannot run it
+        if "look-behind requires fixed-width pattern" not in str(error):
+            raise ValidationError("{!r} is not a regex".format(obj), obj) from error
+    except TypeError as error:
+        raise ValidationError("{!r} is not a regex".format(obj), obj) from error
     return obj
 
 
 def validate_uri(obj):
-    try:
-        if ":" not in obj:
-            raise ValueError("missing scheme")
-        urlparse(obj)
-    except Exception as error:
-        logger.exception(error)
-        raise ValidationError("{!r} is not an uri".format(obj))
+    match = _match(URI, obj)
+    literal = match and match["literal"]
+    if not match or (
+        literal is not None and not IP_FUTURE.match(literal) and not _ipv6(literal)
+    ):
+        raise ValidationError("{!r} is not an uri".format(obj), obj)
     return obj
+
+
+def _ipv6(text):
+    try:
+        ipaddress.IPv6Address(text)
+    except ValueError:
+        return False
+    # a scope (RFC 4007) is no part of a URI's IP-literal
+    return "%" not in text

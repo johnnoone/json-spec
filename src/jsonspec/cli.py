@@ -11,9 +11,15 @@ import stat
 import sys
 from functools import wraps
 from importlib.metadata import entry_points as load_entry_points
+from pathlib import Path
 from textwrap import dedent
+from urllib.parse import quote, unquote, urlsplit
+from urllib.request import url2pathname
 
 from jsonspec import driver
+from jsonspec.reference.bases import Provider
+from jsonspec.reference.exceptions import NotFound
+from jsonspec.reference.providers import SpecProvider
 
 try:
     from termcolor import colored
@@ -21,6 +27,10 @@ except ImportError:
 
     def colored(string, *args, **kwargs):
         return string
+
+
+#: an option left out, where None is the JSON value null
+ABSENT = object()
 
 
 def disable_logging(func):
@@ -81,6 +91,7 @@ def document_arguments(parser):
         type=JSONStruct,
         help="json structure",
         dest="document_json",
+        default=ABSENT,
         metavar="<doc>",
     )
     group.add_argument(
@@ -88,6 +99,7 @@ def document_arguments(parser):
         type=JSONFile,
         help="json filename",
         dest="document_file",
+        default=ABSENT,
         metavar="<doc>",
     )
 
@@ -99,13 +111,14 @@ def schema_arguments(parser):
         type=JSONStruct,
         help="json structure",
         dest="schema_json",
+        default=ABSENT,
         metavar="<schema>",
     )
     group.add_argument(
         "--schema-file",
-        type=JSONFile,
         help="json filename",
         dest="schema_file",
+        default=ABSENT,
         metavar="<schema>",
     )
 
@@ -117,6 +130,7 @@ def fragment_arguments(parser):
         type=JSONStruct,
         help="json structure",
         dest="fragment_json",
+        default=ABSENT,
         metavar="<fragment>",
     )
     group.add_argument(
@@ -124,6 +138,7 @@ def fragment_arguments(parser):
         type=JSONFile,
         help="json filename",
         dest="fragment_file",
+        default=ABSENT,
         metavar="<fragment>",
     )
 
@@ -150,9 +165,9 @@ def target_arguments(parser):
 
 def parse_document(args):
     document = None
-    if args.document_json:
+    if args.document_json is not ABSENT:
         document = args.document_json
-    elif args.document_file:
+    elif args.document_file is not ABSENT:
         document = args.document_file
     else:
         mode = os.fstat(0).st_mode
@@ -167,30 +182,73 @@ def parse_document(args):
     return args
 
 
+def either(first, second, default=None):
+    """The value given: JSON values such as 0, {} or null are falsy."""
+    if first is not ABSENT:
+        return first
+    return default if second is ABSENT else second
+
+
+def json_pointer(pointer):
+    """A pointer in its URI fragment form ("#/a%25b") or as is ("/a%b")."""
+    if pointer.startswith("#"):
+        return unquote(pointer[1:])
+    return pointer
+
+
 def parse_fragment(args):
-    setattr(args, "fragment", args.fragment_json or args.fragment_file)
+    setattr(args, "fragment", either(args.fragment_json, args.fragment_file))
     return args
 
 
 def parse_pointer(args):
-    target = args.pointer
-    if target.startswith("#"):
-        target = target[1:]
-    setattr(args, "pointer", target)
+    setattr(args, "pointer", json_pointer(args.pointer))
 
 
 def parse_schema(args):
-    setattr(args, "schema", args.schema_json or args.schema_file)
+    schema, uri = either(args.schema_json, ABSENT), None
+    if args.schema_file is not ABSENT:
+        schema = JSONFile(args.schema_file)
+        if args.schema_file != "-":
+            # its relative $ref are relative to the file
+            uri = Path(args.schema_file).resolve().as_uri()
+    setattr(args, "schema", schema)
+    setattr(args, "schema_uri", uri)
     return args
 
 
+class FileProvider(Provider):
+    """Reads the documents of file: URIs when asked, the specs otherwise."""
+
+    def __init__(self):
+        self.specs = SpecProvider()
+        self.files = {}
+
+    def __getitem__(self, uri):
+        uri = uri.partition("#")[0]
+        if not uri.startswith("file:"):
+            return self.specs[uri]
+        if uri not in self.files:
+            path = url2pathname(urlsplit(uri).path)
+            try:
+                with open(path, encoding="utf-8") as file:
+                    self.files[uri] = driver.load(file)
+            except OSError as error:
+                raise NotFound(uri) from error
+        return self.files[uri]
+
+    def __iter__(self):
+        yield from self.files
+        yield from self.specs
+
+    def __len__(self):
+        return len(self.files) + len(self.specs)
+
+
 def parse_target(args):
-    target = args.target
-    if target.startswith("#"):
-        target = target[1:]
-    setattr(args, "target", target)
-    if not target:
+    if args.target is None:
         raise ValueError("target is required")
+    setattr(args, "target", json_pointer(args.target))
 
 
 class Command:
@@ -357,8 +415,7 @@ class ExtractCommand(Command):
             response = extract(args.document, args.pointer)
             return driver.dumps(response, indent=args.indent)
         except ExtractError:
-            raise Exception(args)
-            raise Exception("{} does not match".format(args.pointer))
+            raise Exception("#{} does not match".format(quote(args.pointer, safe="/")))
         except ParseError:
             raise Exception("{} is not a valid pointer".format(args.pointer))
 
@@ -368,10 +425,10 @@ class MoveCommand(Command):
 
     examples::
 
-        %(prog)s '#/foo/2' --target='#/foo/1' --document-json='{"foo": ["bar", "baz"]}'
-        echo '{"foo": ["bar", "baz"]}' | %(prog)s '#/foo/2' --target='#/foo/1'
-        %(prog)s '#/foo/2' --target='#/foo/1' --document-file=doc.json
-        %(prog)s '#/foo/2' --target='#/foo/1' < doc.json
+        %(prog)s '#/foo/1' --target='#/foo/0' --document-json='{"foo": ["bar", "baz"]}'
+        echo '{"foo": ["bar", "baz"]}' | %(prog)s '#/foo/1' --target='#/foo/0'
+        %(prog)s '#/foo/1' --target='#/foo/0' --document-file=doc.json
+        %(prog)s '#/foo/1' --target='#/foo/0' < doc.json
     """
 
     help = "move a member of a document"
@@ -494,7 +551,8 @@ class ValidateCommand(Command):
         from jsonspec.validators import ValidationError, load
 
         try:
-            validated = load(args.schema).validate(args.document)
+            validator = load(args.schema, uri=args.schema_uri, provider=FileProvider())
+            validated = validator.validate(args.document)
             return driver.dumps(validated, indent=args.indent)
         except ValidationError as error:
             msg = "document does not validate with schema.\n\n"

@@ -7,8 +7,10 @@ jsonspec.pointer.bases
 __all__ = ["DocumentPointer", "Pointer", "PointerToken"]
 
 import logging
+import re
 from abc import ABCMeta, abstractmethod
 from collections.abc import Mapping, Sequence
+from urllib.parse import quote, unquote
 
 from .exceptions import (
     ExtractError,
@@ -23,9 +25,19 @@ from .exceptions import (
 
 logger = logging.getLogger(__name__)
 
+#: RFC 3986 fragment characters kept as they are (besides ALPHA / DIGIT / "-._~")
+FRAGMENT_SAFE = "/!$&'()*+,;=:@?"
+#: RFC 6901, section 3: escaped = "~" ( "0" / "1" )
+INVALID_ESCAPE = re.compile("~(?![01])")
+#: RFC 6901, section 4: array-index = %x30 / ( %x31-39 *(%x30-39) )
+ARRAY_INDEX = re.compile("0|[1-9][0-9]*")
+
 
 class DocumentPointer:
-    """Defines a document pointer
+    """Defines a document pointer: a URI whose fragment is a JSON pointer.
+
+    The fragment is percent-encoded (RFC 6901, section 6): ``#/c%25d``
+    points at member ``c%d``.
 
     :ivar document: document name
     :ivar pointer: pointer
@@ -42,6 +54,7 @@ class DocumentPointer:
             document, path = pointer, ""
         else:
             document, path = pointer.split("#", 1)
+            path = unquote(path)
         self.document = document
         self.pointer = Pointer(path)
 
@@ -73,12 +86,17 @@ class DocumentPointer:
         return iter([self.document, self.pointer])
 
     def __eq__(self, other):
-        if isinstance(other, str):
-            return other == self.__str__()
-        return super(Pointer, self).__eq__(other)
+        if isinstance(other, (str, DocumentPointer)):
+            return str(other) == self.__str__()
+        return NotImplemented
+
+    def __hash__(self):
+        return hash(self.__str__())
 
     def __str__(self):
-        return "{}#{}".format(self.document, self.pointer)
+        return "{}#{}".format(
+            self.document, quote(str(self.pointer), safe=FRAGMENT_SAFE)
+        )
 
     def __repr__(self):
         return "<DocumentPointer({})".format(self)
@@ -114,10 +132,12 @@ class Pointer:
                 token.last = False
                 tokens.append(token)
             except ValueError:
-                raise ParseError("pointer must start with / or int", pointer)
+                raise ParseError(pointer, "pointer must start with / or int")
 
         if _:
             for part in children.split("/"):
+                if INVALID_ESCAPE.search(part):
+                    raise ParseError(pointer, "~ escapes only 0 and 1")
                 part = part.replace("~1", "/")
                 part = part.replace("~0", "~")
                 token = ChildToken(part)
@@ -142,9 +162,12 @@ class Pointer:
         return iter(self.tokens)
 
     def __eq__(self, other):
-        if isinstance(other, str):
-            return other == self.__str__()
-        return super(Pointer, self).__eq__(other)
+        if isinstance(other, (str, Pointer)):
+            return str(other) == self.__str__()
+        return NotImplemented
+
+    def __hash__(self):
+        return hash(self.__str__())
 
     def __str__(self):
         output = ""
@@ -225,7 +248,7 @@ class ChildToken(PointerToken):
         """
         try:
             if isinstance(obj, Mapping):
-                if not bypass_ref and "$ref" in obj:
+                if not bypass_ref and isinstance(obj.get("$ref"), str):
                     raise RefError(obj, "presence of a $ref member")
                 obj = self.extract_mapping(obj)
             elif isinstance(obj, Sequence) and not isinstance(obj, str):
@@ -236,14 +259,12 @@ class ChildToken(PointerToken):
                 )
 
             if isinstance(obj, Mapping):
-                if not bypass_ref and "$ref" in obj:
+                if not bypass_ref and isinstance(obj.get("$ref"), str):
                     raise RefError(obj, "presence of a $ref member")
             return obj
-        except ExtractError as error:
-            logger.exception(error)
+        except ExtractError:
             raise
         except Exception as error:
-            logger.exception(error)
             args = [arg for arg in error.args if arg not in (self, obj)]
             raise ExtractError(obj, *args)
 
@@ -251,7 +272,7 @@ class ChildToken(PointerToken):
         if self in obj:
             return obj[self]
 
-        if self.isdigit():
+        if ARRAY_INDEX.fullmatch(self):
             key = int(self)
             if key in obj:
                 return obj[key]
@@ -261,7 +282,7 @@ class ChildToken(PointerToken):
     def extract_sequence(self, obj):
         if self == "-":
             raise LastElement(obj, "last element is needed")
-        if not self.isdigit():
+        if not ARRAY_INDEX.fullmatch(self):
             raise WrongType(obj, "{!r} does not apply for sequence".format(str(self)))
         try:
             return obj[int(self)]

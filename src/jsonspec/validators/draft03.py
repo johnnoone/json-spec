@@ -7,18 +7,21 @@ Implements JSON Schema draft03.
 
 import logging
 import re
+from collections.abc import Mapping
 from copy import deepcopy
 from decimal import Decimal
-from urllib.parse import urljoin
+from fractions import Fraction
+from math import isfinite
 
-from jsonspec import driver as json
+from jsonspec.validators.ecma import ecma_regex
 from jsonspec.validators.exceptions import ValidationError
 from jsonspec.validators.pointer_util import pointer_join
-from jsonspec.validators.util import uncamel
+from jsonspec.validators.util import json_key, ref_uri, uncamel
 
 from .bases import ReferenceValidator, Validator
 from .exceptions import CompilationError
 from .factorize import register
+from .scopes import join_uri
 
 __all__ = ["compile", "Draft03Validator"]
 
@@ -27,6 +30,14 @@ number_types = (int, float, Decimal)
 logger = logging.getLogger(__name__)
 
 
+def _check_pattern(pattern, schema):
+    try:
+        ecma_regex(pattern)
+    except re.error as error:
+        raise CompilationError("{!r} is not a regex: {}".format(pattern, error), schema)
+
+
+@register(spec="http://json-schema.org/draft-03/hyper-schema#")
 @register(spec="http://json-schema.org/draft-03/schema#")
 def compile(schema, pointer, context, scope=None):
     """
@@ -42,12 +53,15 @@ def compile(schema, pointer, context, scope=None):
     .. _`JSON Schema`: http://json-schema.org
     """
 
+    if not isinstance(schema, Mapping):
+        raise CompilationError("a schema is an object", schema)
     schm = deepcopy(schema)
 
-    scope = urljoin(scope or str(pointer), schm.pop("id", None))
-
-    if "$ref" in schema:
-        return ReferenceValidator(urljoin(scope, schema["$ref"]), context)
+    scope = scope or str(pointer)
+    if isinstance(schema.get("$ref"), str):
+        # a $ref stands for its target: its siblings, id too, are ignored
+        return ReferenceValidator(ref_uri(scope, schema["$ref"]), context)
+    scope = join_uri(scope, schm.pop("id", None))
 
     attrs = {}
 
@@ -190,12 +204,14 @@ def compile(schema, pointer, context, scope=None):
         attrs["pattern"] = schm.pop("pattern")
         if not isinstance(attrs["pattern"], str):
             raise CompilationError("pattern must be a string", schema)
+        _check_pattern(attrs["pattern"], schema)
 
     if "patternProperties" in schm:
         attrs["pattern_properties"] = schm.pop("patternProperties")
         if not isinstance(attrs["pattern_properties"], dict):
             raise CompilationError("patternProperties must be an object", schema)  # noqa
         for name, value in attrs["pattern_properties"].items():
+            _check_pattern(name, schema)
             subpointer = pointer_join(pointer, "patternProperties", name)
             attrs["pattern_properties"][name] = compile(
                 value, subpointer, context, scope
@@ -337,7 +353,8 @@ class Draft03Validator(Validator):
                 if name not in obj:
                     continue
                 if isinstance(dependencies, Validator):
-                    obj[name] = dependencies(obj)
+                    # the whole object must match the schema
+                    dependencies(obj)
                 elif isinstance(dependencies, sequence_types):
                     for d in dependencies:
                         if d not in obj:
@@ -385,15 +402,23 @@ class Draft03Validator(Validator):
 
     def validate_divisible_by(self, obj, pointer=None):
         if "divisible_by" in self.attrs:
-            factor = Decimal(str(self.attrs["divisible_by"]))
-            orig = Decimal(str(obj))
-            if orig % factor != 0:
-                self.fail("Not a multiple of {}", obj, pointer)
+            # exact at any magnitude, where Decimal runs out of precision
+            factor = Fraction(str(self.attrs["divisible_by"]))
+            # an infinite or NaN float (json reads 1e400 so) is no multiple
+            if (isinstance(obj, float) and not isfinite(obj)) or Fraction(
+                str(obj)
+            ) % factor != 0:
+                self.fail(
+                    "Not a multiple of {}".format(self.attrs["divisible_by"]),
+                    obj,
+                    pointer,
+                )
         return obj
 
     def validate_enum(self, obj, pointer=None):
         if "enum" in self.attrs:
-            if obj not in self.attrs["enum"]:
+            key = json_key(obj)
+            if not any(key == json_key(value) for value in self.attrs["enum"]):
                 self.fail("Forbidden value", obj, pointer)
         return obj
 
@@ -412,7 +437,7 @@ class Draft03Validator(Validator):
         Expected draft03  Alias of
         ----------------- ------------
         color             css.color
-        date-time         utc.datetime
+        date-time         rfc3339.datetime
         date              utc.date
         time              utc.time
         utc-millisec      utc.millisec
@@ -431,7 +456,7 @@ class Draft03Validator(Validator):
         if "format" in self.attrs:
             substituted = {
                 "color": "css.color",
-                "date-time": "utc.datetime",
+                "date-time": "rfc3339.datetime",
                 "date": "utc.date",
                 "time": "utc.time",
                 "utc-millisec": "utc.millisec",
@@ -445,7 +470,10 @@ class Draft03Validator(Validator):
                 "host-name": "hostname",
             }.get(self.attrs["format"], self.attrs["format"])
             logger.debug("use %s", substituted)
-            return self.formats[substituted](obj)
+            try:
+                return self.formats[substituted](obj)
+            except ValidationError as error:
+                self.fail(error.args[0], obj, pointer)
         return obj
 
     def validate_items(self, obj, pointer=None):
@@ -527,7 +555,7 @@ class Draft03Validator(Validator):
 
     def validate_pattern(self, obj, pointer=None):
         if "pattern" in self.attrs:
-            regex = re.compile(self.attrs["pattern"])
+            regex = ecma_regex(self.attrs["pattern"])
             if not regex.search(obj):
                 self.fail("Does not match pattern", obj, pointer)
         return obj
@@ -546,7 +574,7 @@ class Draft03Validator(Validator):
                 self.fail("Required property", obj, pointer)
 
         for pattern, validator in self.attrs["pattern_properties"].items():
-            regex = re.compile(pattern)
+            regex = ecma_regex(pattern)
             for name, value in obj.items():
                 if regex.search(name):
                     with self.catch_fail():
@@ -606,7 +634,7 @@ class Draft03Validator(Validator):
 
     def validate_unique_items(self, obj, pointer=None):
         if self.attrs.get("unique_items"):
-            if len(obj) > len(set(json.dumps(element) for element in obj)):
+            if len(obj) > len({json_key(element) for element in obj}):
                 self.fail("Elements must be unique", obj, pointer)
         return obj
 

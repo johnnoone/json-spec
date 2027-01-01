@@ -9,7 +9,8 @@ from abc import ABCMeta, abstractmethod
 
 from jsonspec.pointer import DocumentPointer
 
-from .exceptions import ValidationError
+from .exceptions import CompilationError, ValidationError
+from .scopes import is_plain_name, split_uri
 
 __all__ = ["ValidationError", "Validator", "ReferenceValidator"]
 
@@ -73,14 +74,25 @@ class ReferenceValidator(Validator):
 
     def __init__(self, pointer, context):
         super(ReferenceValidator, self).__init__()
-        self.pointer = DocumentPointer(pointer)
+        _, fragment = split_uri(pointer)
+        # a plain name (#foo) is no JSON pointer
+        self.pointer = pointer if is_plain_name(fragment) else DocumentPointer(pointer)
         self.context = context
         self.uri = str(self.pointer)
 
     @property
     def validator(self):
         if not hasattr(self, "_validator"):
-            self._validator = self.context.resolve(self.pointer)
+            validator, seen = self, set()
+            while isinstance(validator, ReferenceValidator):
+                # a $ref to a $ref...: it must end on a schema
+                registry = validator.context.registry
+                key = (id(getattr(registry, "doc", registry)), validator.uri)
+                if key in seen:
+                    raise CompilationError("$ref cycle through {!r}".format(self.uri))
+                seen.add(key)
+                validator = validator.context.resolve(validator.pointer)
+            self._validator = validator
         return self._validator
 
     def has_default(self):

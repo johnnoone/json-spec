@@ -10,6 +10,7 @@ from collections.abc import Mapping, MutableSequence
 from copy import deepcopy
 
 from jsonspec.pointer import ExtractError, LastElement, OutOfBounds, OutOfRange, Pointer
+from jsonspec.validators.util import json_key
 
 from .exceptions import Error, NonexistentTarget
 
@@ -40,9 +41,10 @@ class Target:
             except ExtractError as error:
                 if raise_onerror:
                     raise Error(*error.args)
-                logger.exception(error)
+                logger.debug("check %s: %s", pointer, error)
                 return False
-        return obj == expected
+        # equal as JSON values: true is no 1, 1 is 1.0
+        return json_key(obj) == json_key(expected)
 
     def remove(self, pointer):
         """Remove element from sequence, member from mapping.
@@ -97,17 +99,20 @@ class Target:
             has the effect of appending the value to the sequence.
 
         """
+        if not Pointer(pointer).tokens:
+            # the value becomes the whole document
+            return Target(deepcopy(value))
         doc = deepcopy(self.document)
         parent, obj = None, doc
         try:
             for token in Pointer(pointer):
                 parent, obj = obj, token.extract(obj, bypass_ref=True)
-            else:
-                if isinstance(parent, MutableSequence):
-                    raise OutOfRange(parent)
-                if isinstance(parent, Mapping):
-                    raise OutOfBounds(parent)
-                raise Error("already setted")
+            # the target exists: the value goes before it, or replaces it
+            if isinstance(parent, MutableSequence):
+                raise OutOfRange(parent)
+            if isinstance(parent, Mapping):
+                raise OutOfBounds(parent)
+            raise Error("already setted")
         except (OutOfBounds, OutOfRange, LastElement) as error:
             if not token.last:
                 raise NonexistentTarget(obj)
@@ -115,9 +120,15 @@ class Target:
             if isinstance(error, OutOfBounds):
                 error.obj[str(token)] = value
             elif isinstance(error, OutOfRange):
+                if int(token) > len(error.obj):
+                    raise Error(
+                        "index {} is past the end of the array".format(token)
+                    ) from error
                 error.obj.insert(int(token), value)
             elif isinstance(error, LastElement):
                 error.obj.append(value)
+        except ExtractError as error:
+            raise Error(*error.args) from error
 
         return Target(doc)
 
@@ -129,6 +140,9 @@ class Target:
         :return: resolved document
         :rtype: Target
         """
+        if not Pointer(pointer).tokens:
+            # the value becomes the whole document
+            return Target(deepcopy(value))
         doc = deepcopy(self.document)
         parent, obj = None, doc
         try:
@@ -169,12 +183,22 @@ class Target:
 
         """
 
+        src_tokens, dest_tokens = Pointer(src).tokens, Pointer(dest).tokens
+        if (
+            len(src_tokens) < len(dest_tokens)
+            and dest_tokens[: len(src_tokens)] == src_tokens
+        ):
+            raise Error("cannot move {!r} into one of its children".format(src))
+
         doc = deepcopy(self.document)
 
         # delete
         parent, fragment = None, doc
-        for token in Pointer(src):
-            parent, fragment = fragment, token.extract(fragment, bypass_ref=True)
+        try:
+            for token in Pointer(src):
+                parent, fragment = fragment, token.extract(fragment, bypass_ref=True)
+        except ExtractError as error:
+            raise Error(*error.args) from error
 
         if isinstance(parent, Mapping):
             del parent[token]
@@ -196,7 +220,10 @@ class Target:
         :rtype: Target
         """
         doc = fragment = deepcopy(self.document)
-        for token in Pointer(src):
-            fragment = token.extract(fragment, bypass_ref=True)
+        try:
+            for token in Pointer(src):
+                fragment = token.extract(fragment, bypass_ref=True)
+        except ExtractError as error:
+            raise Error(*error.args) from error
 
         return Target(doc).add(dest, fragment)
