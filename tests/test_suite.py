@@ -25,7 +25,6 @@ SPECS = {
 # Cases jsonspec does not pass yet, by (draft, file, group, test).
 # The marks are strict: a case that starts passing fails the run until it
 # leaves this table.
-PERCENT = "$ref fragments are not percent-decoded"
 IDS = "ids inside a schema are not indexed"
 FORMAT_DATE_TIME = "date-time format rejects valid RFC 3339 and accepts invalid"
 FORMAT_DATE = "date format accepts non-padded dates"
@@ -95,21 +94,6 @@ KNOWN_FAILURES = {
     ('draft4', 'optional/format/email.json', 'validation of e-mail addresses', 'dot before local part is not valid'): FORMAT_EMAIL,
     ('draft4', 'optional/format/email.json', 'validation of e-mail addresses', 'dot after local part is not valid'): FORMAT_EMAIL,
     ('draft4', 'optional/format/email.json', 'validation of e-mail addresses', 'two subsequent dots inside local part are not valid'): FORMAT_EMAIL,
-    # $ref fragments are not percent-decoded
-    ('draft3', 'ref.json', 'escaped pointer ref', 'slash invalid'): PERCENT,
-    ('draft3', 'ref.json', 'escaped pointer ref', 'tilde invalid'): PERCENT,
-    ('draft3', 'ref.json', 'escaped pointer ref', 'percent invalid'): PERCENT,
-    ('draft3', 'ref.json', 'escaped pointer ref', 'slash valid'): PERCENT,
-    ('draft3', 'ref.json', 'escaped pointer ref', 'tilde valid'): PERCENT,
-    ('draft3', 'ref.json', 'escaped pointer ref', 'percent valid'): PERCENT,
-    ('draft4', 'ref.json', 'escaped pointer ref', 'slash invalid'): PERCENT,
-    ('draft4', 'ref.json', 'escaped pointer ref', 'tilde invalid'): PERCENT,
-    ('draft4', 'ref.json', 'escaped pointer ref', 'percent invalid'): PERCENT,
-    ('draft4', 'ref.json', 'escaped pointer ref', 'slash valid'): PERCENT,
-    ('draft4', 'ref.json', 'escaped pointer ref', 'tilde valid'): PERCENT,
-    ('draft4', 'ref.json', 'escaped pointer ref', 'percent valid'): PERCENT,
-    ('draft4', 'ref.json', 'refs with quote', 'object with numbers is valid'): PERCENT,
-    ('draft4', 'ref.json', 'refs with quote', 'object with strings is invalid'): PERCENT,
     # ids inside a schema are not indexed
     ('draft3', 'ref.json', '$ref prevents a sibling id from changing the base uri', '$ref resolves to /definitions/base_foo, data does not validate'): IDS,
     ('draft3', 'ref.json', '$ref prevents a sibling id from changing the base uri', '$ref resolves to /definitions/base_foo, data validates'): IDS,

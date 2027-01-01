@@ -14,7 +14,7 @@ from urllib.parse import urljoin
 
 from jsonspec.validators.exceptions import ValidationError
 from jsonspec.validators.pointer_util import pointer_join
-from jsonspec.validators.util import json_key, uncamel
+from jsonspec.validators.util import json_key, ref_uri, uncamel
 
 from .bases import ReferenceValidator, Validator
 from .exceptions import CompilationError
@@ -47,7 +47,7 @@ def compile(schema, pointer, context, scope=None):
     scope = urljoin(scope or str(pointer), schm.pop("id", None))
 
     if "$ref" in schema:
-        return ReferenceValidator(urljoin(scope, schema["$ref"]), context)
+        return ReferenceValidator(ref_uri(scope, schema["$ref"]), context)
 
     attrs = {}
 
