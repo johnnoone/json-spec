@@ -127,6 +127,8 @@ class Target:
                 error.obj.insert(int(token), value)
             elif isinstance(error, LastElement):
                 error.obj.append(value)
+        except ExtractError as error:
+            raise Error(*error.args) from error
 
         return Target(doc)
 
@@ -192,8 +194,11 @@ class Target:
 
         # delete
         parent, fragment = None, doc
-        for token in Pointer(src):
-            parent, fragment = fragment, token.extract(fragment, bypass_ref=True)
+        try:
+            for token in Pointer(src):
+                parent, fragment = fragment, token.extract(fragment, bypass_ref=True)
+        except ExtractError as error:
+            raise Error(*error.args) from error
 
         if isinstance(parent, Mapping):
             del parent[token]
@@ -215,7 +220,10 @@ class Target:
         :rtype: Target
         """
         doc = fragment = deepcopy(self.document)
-        for token in Pointer(src):
-            fragment = token.extract(fragment, bypass_ref=True)
+        try:
+            for token in Pointer(src):
+                fragment = token.extract(fragment, bypass_ref=True)
+        except ExtractError as error:
+            raise Error(*error.args) from error
 
         return Target(doc).add(dest, fragment)
