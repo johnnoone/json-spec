@@ -375,7 +375,7 @@ def validate_utc_millisec(obj):
             raise TypeError
         datetime.fromtimestamp(obj / 1000)
     except (TypeError, ValueError):
-        raise ValidationError("{!r} is not a valid utc millis", obj)
+        raise ValidationError("{!r} is not a valid utc millis".format(obj), obj)
     return obj
 
 

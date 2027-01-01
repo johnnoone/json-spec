@@ -389,7 +389,11 @@ class Draft03Validator(Validator):
             # exact at any magnitude, where Decimal runs out of precision
             factor = Fraction(str(self.attrs["divisible_by"]))
             if Fraction(str(obj)) % factor != 0:
-                self.fail("Not a multiple of {}", obj, pointer)
+                self.fail(
+                    "Not a multiple of {}".format(self.attrs["divisible_by"]),
+                    obj,
+                    pointer,
+                )
         return obj
 
     def validate_enum(self, obj, pointer=None):

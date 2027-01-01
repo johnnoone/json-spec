@@ -8,6 +8,9 @@ import pytest
 from jsonspec.pointer import DocumentPointer, Pointer
 from jsonspec.reference import LocalRegistry
 from jsonspec.reference.exceptions import Forbidden
+from jsonspec.validators import ValidationError, load
+from jsonspec.validators.util import validate_utc_millisec
+
 
 def test_pointers_compare_by_value():
     assert Pointer("/a/b") == Pointer("/a/b")
@@ -30,3 +33,14 @@ def test_forbidden_is_raised():
         registry["<local>"] = {}
     with pytest.raises(Forbidden):
         del registry["<local>"]
+
+
+def test_messages_name_the_value():
+    with pytest.raises(ValidationError) as error:
+        validate_utc_millisec("soon")
+    assert error.value.args[0] == "'soon' is not a valid utc millis"
+
+    schema = {"divisibleBy": 3}
+    with pytest.raises(ValidationError) as error:
+        load(schema, spec="http://json-schema.org/draft-03/schema#").validate(4)
+    assert "Not a multiple of 3" in repr(error.value.flatten())
