@@ -21,7 +21,7 @@ __all__ = [
     "ParseError",
     "UnstagedError",
     "WrongType",
-]  # noqa
+]
 
 import logging
 
@@ -29,7 +29,7 @@ from .bases import DocumentPointer, Pointer, PointerToken
 from .exceptions import (
     ExtractError,
     LastElement,
-    OutOfBounds,  # noqa
+    OutOfBounds,
     OutOfRange,
     ParseError,
     RefError,

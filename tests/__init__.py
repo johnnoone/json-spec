@@ -20,7 +20,7 @@ fixture_dir = os.path.join(here, "fixtures")
 
 def fixture(filename):
     fullpath = os.path.join(here, "fixtures", filename)
-    with open(fullpath, "r") as file:
+    with open(fullpath) as file:
         return json.load(file)
 
 

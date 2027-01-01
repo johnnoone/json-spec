@@ -53,7 +53,7 @@ scenarii = [
 def test_errors_object(document, expected, reason):
     try:
         load(schema).validate(document)
-        assert False, "error expected: {}".format(reason)
+        assert False, f"error expected: {reason}"
     except ValidationError as error:
         f = error.flatten()
         assert f == expected, (reason, expected, f)
@@ -91,7 +91,7 @@ scenarii2 = [
 def test_errors_array(document, expected, reason):
     try:
         load(schema2).validate(document)
-        assert False, "error expected: {}".format(reason)
+        assert False, f"error expected: {reason}"
     except ValidationError as error:
         f = error.flatten()
         assert f == expected, (reason, expected, f)

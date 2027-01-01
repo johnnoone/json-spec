@@ -4,11 +4,11 @@ jsonspec.validators
 
 """
 
-from . import draft03  # noqa
-from . import draft04  # noqa
+# imported to register their compilers
+from . import draft03, draft04  # noqa: F401
 from .bases import ReferenceValidator, Validator
-from .draft03 import Draft03Validator  # noqa
-from .draft04 import Draft04Validator  # noqa
+from .draft03 import Draft03Validator
+from .draft04 import Draft04Validator
 from .exceptions import CompilationError, ReferenceError, ValidationError
 from .factorize import Context, Factory, register
 

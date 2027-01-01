@@ -7,9 +7,8 @@ jsonspec.validators.util
 import ipaddress
 import logging
 import re
-import time
 from collections.abc import Mapping, MutableMapping, MutableSequence, Sequence
-from datetime import date, datetime, timedelta, tzinfo
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from .ecma import ecma_regex
@@ -26,13 +25,11 @@ HOSTNAME_TOKENS = re.compile(r"(?!-)[a-z0-9-]{1,63}(?<!-)\Z", re.IGNORECASE | re
 # RFC 5322, section 3.4.1 addr-spec, in ASCII: a non-ASCII address is an
 # idn-email, a format draft 7 brought
 _ATEXT = "[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]"
-_DOT_ATOM = "{0}+(?:\\.{0}+)*".format(_ATEXT)
+_DOT_ATOM = f"{_ATEXT}+(?:\\.{_ATEXT}+)*"
 _QUOTED = r'"(?:[\x20\x21\x23-\x5b\x5d-\x7e]|\\[\x20-\x7e])*"'
 _LABEL = "[A-Za-z0-9-]+"
 EMAIL = re.compile(
-    "(?:{0}|{1})@(?:{2}(?:\\.{2})*|\\[[\x21-\x5a\x5e-\x7e]*\\])\\Z".format(
-        _DOT_ATOM, _QUOTED, _LABEL
-    )
+    f"(?:{_DOT_ATOM}|{_QUOTED})@(?:{_LABEL}(?:\\.{_LABEL})*|\\[[\x21-\x5a\x5e-\x7e]*\\])\\Z"
 )
 
 # RFC 3339, section 5.6
@@ -44,6 +41,9 @@ _OFFSET = (
 FULL_DATE = re.compile(_DATE + r"\Z")
 PARTIAL_TIME = re.compile(_TIME + r"\Z")
 DATE_TIME = re.compile(_DATE + "[Tt]" + _TIME + r"(?:\.[0-9]+)?" + _OFFSET + r"\Z")
+LOCAL_OR_DATE_TIME = re.compile(
+    _DATE + "[Tt]" + _TIME + r"(?:\.[0-9]+)?(?:" + _OFFSET + r")?\Z"
+)
 UTC_DATE_TIME = re.compile(_DATE + "[Tt]" + _TIME + r"(?:\.[0-9]+)?[Zz]\Z")
 
 # RFC 3986, appendix A
@@ -286,41 +286,24 @@ def uncamel(name):
     return response
 
 
-class offset(tzinfo):
-    def __init__(self, value):
-        self.value = value
-
-    def utcoffset(self, dt):
-        hours, minutes = self.value.split(":", 1)
-        return timedelta(hours=int(hours), minutes=int(minutes))
-
-    def tzname(self, dt):
-        return "{}".format(self.value)
-
-
 def rfc3339_to_datetime(data):
-    """convert a rfc3339 date representation into a Python datetime"""
-    try:
-        ts = time.strptime(data, "%Y-%m-%d")
-        return date(*ts[:3])
-    except ValueError:
-        pass
+    """Convert an RFC 3339 date, or date-time, into a date or an aware datetime.
 
+    A date-time without an offset is taken as UTC.
+    """
     try:
-        dt, _, tz = data.partition("Z")
-        if tz:
-            tz = offset(tz)
-        else:
-            tz = offset("00:00")
-        if "." in dt and dt.rsplit(".", 1)[-1].isdigit():
-            ts = time.strptime(dt, "%Y-%m-%dT%H:%M:%S.%f")
-        else:
-            ts = time.strptime(dt, "%Y-%m-%dT%H:%M:%S")
-        return datetime(*ts[:6], tzinfo=tz)
-    except ValueError:
+        if FULL_DATE.match(data):
+            return date.fromisoformat(data)
+        if not LOCAL_OR_DATE_TIME.match(data):
+            raise ValueError("not RFC 3339")
+        value = datetime.fromisoformat(data.upper())
+    except (TypeError, ValueError) as error:
         raise ValueError(
-            "date-time {!r} is not a valid rfc3339 date representation".format(data)
-        )  # noqa
+            f"date-time {data!r} is not a valid rfc3339 date representation"
+        ) from error
+    if value.tzinfo is None or value.utcoffset() == timedelta(0):
+        value = value.replace(tzinfo=UTC)
+    return value
 
 
 def validate_css_color(obj):
@@ -330,7 +313,7 @@ def validate_css_color(obj):
     elif len(color) == 4 and re.match("^#[0-9a-f]{3}$", color):
         return obj
     elif color not in CSS_COLORS:
-        raise ValidationError("Not a css color {!r}".format(obj))
+        raise ValidationError(f"Not a css color {obj!r}")
     return obj
 
 
@@ -375,28 +358,28 @@ def _valid_time(match):
 def validate_rfc3339_datetime(obj):
     match = _match(DATE_TIME, obj)
     if not (match and _valid_date(match) and _valid_time(match)):
-        raise ValidationError("{!r} is not a valid datetime".format(obj), obj)
+        raise ValidationError(f"{obj!r} is not a valid datetime", obj)
     return obj
 
 
 def validate_utc_datetime(obj):
     match = _match(UTC_DATE_TIME, obj)
     if not (match and _valid_date(match) and _valid_time(match)):
-        raise ValidationError("{!r} is not a valid datetime".format(obj), obj)
+        raise ValidationError(f"{obj!r} is not a valid datetime", obj)
     return obj
 
 
 def validate_utc_date(obj):
     match = _match(FULL_DATE, obj)
     if not (match and _valid_date(match)):
-        raise ValidationError("{!r} is not a valid date".format(obj), obj)
+        raise ValidationError(f"{obj!r} is not a valid date", obj)
     return obj
 
 
 def validate_utc_time(obj):
     match = _match(PARTIAL_TIME, obj)
     if not (match and _valid_time(match) and match["second"] != "60"):
-        raise ValidationError("{!r} is not a valid time".format(obj), obj)
+        raise ValidationError(f"{obj!r} is not a valid time", obj)
     return obj
 
 
@@ -405,14 +388,14 @@ def validate_utc_millisec(obj):
         if not isinstance(obj, number_types):
             raise TypeError
         datetime.fromtimestamp(obj / 1000)
-    except (TypeError, ValueError):
-        raise ValidationError("{!r} is not a valid utc millis".format(obj), obj)
+    except (TypeError, ValueError) as error:
+        raise ValidationError(f"{obj!r} is not a valid utc millis", obj) from error
     return obj
 
 
 def validate_email(obj):
     if not _match(EMAIL, obj):
-        raise ValidationError("{!r} is not a valid email".format(obj), obj)
+        raise ValidationError(f"{obj!r} is not a valid email", obj)
     return obj
 
 
@@ -427,8 +410,8 @@ def validate_hostname(obj):
         if tokens[-1].isdigit():
             # a top-level label is never all digits (RFC 3696, section 2)
             raise ValueError
-    except (TypeError, ValueError):
-        raise ValidationError("{!r} is not a valid hostname".format(obj))
+    except (TypeError, ValueError) as error:
+        raise ValidationError(f"{obj!r} is not a valid hostname") from error
     return obj
 
 
@@ -436,8 +419,10 @@ def validate_ipv4(obj):
     try:
         obj = str(obj)
         ipaddress.IPv4Address(obj)
-    except (ipaddress.AddressValueError, ipaddress.NetmaskValueError):
-        raise ValidationError("{!r} does not appear to be an IPv4 address".format(obj))
+    except (ipaddress.AddressValueError, ipaddress.NetmaskValueError) as error:
+        raise ValidationError(
+            f"{obj!r} does not appear to be an IPv4 address"
+        ) from error
     return obj
 
 
@@ -448,8 +433,10 @@ def validate_ipv6(obj):
             # a zone id qualifies an address, it is not part of it
             raise ipaddress.AddressValueError(obj)
         ipaddress.IPv6Address(obj)
-    except (ipaddress.AddressValueError, ipaddress.NetmaskValueError):
-        raise ValidationError("{!r} does not appear to be an IPv6 address".format(obj))
+    except (ipaddress.AddressValueError, ipaddress.NetmaskValueError) as error:
+        raise ValidationError(
+            f"{obj!r} does not appear to be an IPv6 address"
+        ) from error
     return obj
 
 
@@ -459,9 +446,9 @@ def validate_regex(obj):
     except re.error as error:
         # ECMA 262 allows it; only Python's re cannot run it
         if "look-behind requires fixed-width pattern" not in str(error):
-            raise ValidationError("{!r} is not a regex".format(obj), obj) from error
+            raise ValidationError(f"{obj!r} is not a regex", obj) from error
     except TypeError as error:
-        raise ValidationError("{!r} is not a regex".format(obj), obj) from error
+        raise ValidationError(f"{obj!r} is not a regex", obj) from error
     return obj
 
 
@@ -471,7 +458,7 @@ def validate_uri(obj):
     if not match or (
         literal is not None and not IP_FUTURE.match(literal) and not _ipv6(literal)
     ):
-        raise ValidationError("{!r} is not an uri".format(obj), obj)
+        raise ValidationError(f"{obj!r} is not an uri", obj)
     return obj
 
 

@@ -46,4 +46,4 @@ def test_fs_provider():
     provider = FilesystemProvider(fixture_dir, prefix="test:")
     assert "Mount Vernon, Virginia, United States" == resolve(
         obj, "#/foo", registry=provider
-    )  # noqa
+    )

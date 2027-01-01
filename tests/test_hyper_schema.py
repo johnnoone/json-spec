@@ -15,7 +15,7 @@ from jsonspec.validators import ValidationError, load
 def test_hyper_schema_validates_a_schema(draft):
     provider = SpecProvider()
     schema = {
-        "$schema": "http://json-schema.org/{}/hyper-schema#".format(draft),
+        "$schema": f"http://json-schema.org/{draft}/hyper-schema#",
         "type": "object",
         "properties": {"name": {"type": "string"}},
         "links": [{"href": "/customers", "rel": "create"}],

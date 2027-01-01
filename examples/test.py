@@ -22,7 +22,7 @@ dataset = [
 
 for filename, data in dataset:
     with open(os.path.join(here, filename)) as file:
-        print("validate {}".format(filename))
+        print(f"validate {filename}")
 
         validator = schema.load(file)
         try:

@@ -31,7 +31,7 @@ class Registry(Provider, MutableMapping):
 
     def __init__(self, provider=None):
         self.provider = provider or {}
-        super(Registry, self).__init__()
+        super().__init__()
 
     def prototype(self, dp):
         obj = self[dp.document]
@@ -57,8 +57,8 @@ class Registry(Provider, MutableMapping):
     def __getitem__(self, uri):
         try:
             return self.provider[uri]
-        except KeyError:
-            raise NotFound("{!r} not registered".format(uri))
+        except KeyError as error:
+            raise NotFound(f"{uri!r} not registered") from error
 
     def __setitem__(self, uri, obj):
         self.provider[uri] = obj
@@ -99,18 +99,18 @@ class LocalRegistry(Registry):
     def __getitem__(self, uri):
         try:
             return self.doc if uri == self.key else self.provider[uri]
-        except (NotFound, KeyError):
-            raise NotFound("{!r} not registered".format(uri))
+        except (NotFound, KeyError) as error:
+            raise NotFound(f"{uri!r} not registered") from error
 
     def __setitem__(self, uri, obj):
         if uri == self.key:
-            raise Forbidden("setting {} is forbidden".format(self.key))
+            raise Forbidden(f"setting {self.key} is forbidden")
         if uri not in self.provider:
             self.provider[uri] = obj
 
     def __delitem__(self, uri):
         if uri == self.key:
-            raise Forbidden("deleting {} is forbidden".format(self.key))
+            raise Forbidden(f"deleting {self.key} is forbidden")
         del self.provider[uri]
 
     def __len__(self):
@@ -118,5 +118,4 @@ class LocalRegistry(Registry):
 
     def __iter__(self):
         yield self.key
-        for key in self.provider.keys():
-            yield key
+        yield from self.provider.keys()

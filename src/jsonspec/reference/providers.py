@@ -6,9 +6,9 @@ jsonspec.reference.providers
 
 import json
 import logging
-import os
 from collections.abc import Mapping
 from importlib.metadata import entry_points as load_entry_points
+from importlib.resources import files
 from pathlib import Path
 
 from .bases import Provider
@@ -60,13 +60,12 @@ class PkgProvider(Provider):
                 return value
             except (KeyError, NotFound):
                 pass
-        raise NotFound("no providers could return {!r}".format(uri))
+        raise NotFound(f"no providers could return {uri!r}")
 
     def __iter__(self):
         if not self.loaded:
             self.load()
-        for name in self.providers.keys():
-            yield name
+        yield from self.providers.keys()
 
     def __len__(self):
         if not self.loaded:
@@ -146,12 +145,12 @@ class FilesystemProvider(Provider):
         spec = self.aliases.get(spec, spec)
         try:
             return self.data[spec]
-        except (KeyError, UnboundLocalError):
-            raise NotFound(uri)
+        except (KeyError, UnboundLocalError) as error:
+            raise NotFound(uri) from error
 
     def __iter__(self):
         for spec in self.data.keys():
-            yield "{}{}#".format(self.prefix, spec)
+            yield f"{self.prefix}{spec}#"
 
     def __len__(self):
         return len(self.data.keys())
@@ -163,13 +162,9 @@ class SpecProvider(FilesystemProvider):
     """
 
     def __init__(self):
-        from jsonspec.misc import __file__ as misc
-
-        base = os.path.realpath(os.path.dirname(misc))
-        src = os.path.join(base, "schemas/")
         prefix = "http://json-schema.org/"
-        super(SpecProvider, self).__init__(
-            src,
+        super().__init__(
+            files("jsonspec.misc") / "schemas",
             prefix,
             aliases={
                 "hyper-schema": "draft-04/hyper-schema",
@@ -198,8 +193,7 @@ class ProxyProvider(Provider):
     def __iter__(self):
         keys = set(self.local.keys())
         keys.update(self.provider.keys())
-        for key in sorted(keys):
-            yield key
+        yield from sorted(keys)
 
     def __len__(self):
         keys = set(self.local.keys())

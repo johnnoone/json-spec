@@ -37,7 +37,7 @@ class TestPointer(TestCase):
             'k"l',
             " ",
             "m~n",
-        ]  # noqa
+        ]
 
     def test_iteration(self):
         obj = self.document

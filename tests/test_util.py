@@ -42,8 +42,9 @@ def test_rfc3339():
     res = rfc3339_to_datetime("1985-04-12T23:20:50.52Z")
     assert res.hour == 23
 
-    res = rfc3339_to_datetime("1985-04-12T23:20:50.52Z+20")
-    assert res.hour == 23
+    # "Z" is the offset: none can follow it
+    with pytest.raises(ValueError):
+        rfc3339_to_datetime("1985-04-12T23:20:50.52Z+20")
 
 
 def test_rfc3339_datetime():
@@ -211,3 +212,20 @@ def test_css():
     validate_css_color("#f01200")
     with pytest.raises(ValidationError):
         validate_css_color("foo++bar")
+
+
+def test_rfc3339_offsets_and_fractions():
+    from datetime import UTC, datetime, timedelta, timezone
+
+    assert rfc3339_to_datetime("1996-12-19T16:39:57-08:00") == datetime(
+        1996, 12, 19, 16, 39, 57, tzinfo=timezone(timedelta(hours=-8))
+    )
+    assert rfc3339_to_datetime("1985-04-12T23:20:50.52Z") == datetime(
+        1985, 4, 12, 23, 20, 50, 520000, tzinfo=UTC
+    )
+    assert rfc3339_to_datetime("1985-04-12t23:20:50z").tzinfo is UTC
+    # without an offset, the time is taken as UTC
+    assert rfc3339_to_datetime("1985-04-12T23:20:50").tzinfo is UTC
+    for value in ("2011-W01-2T00:00:00", "19850412T232050Z", "1985-04-12T23:20Z"):
+        with pytest.raises(ValueError):
+            rfc3339_to_datetime(value)
