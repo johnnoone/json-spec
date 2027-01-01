@@ -7,6 +7,7 @@ jsonspec.pointer.bases
 __all__ = ["DocumentPointer", "Pointer", "PointerToken"]
 
 import logging
+import re
 from abc import ABCMeta, abstractmethod
 from collections.abc import Mapping, Sequence
 
@@ -22,6 +23,11 @@ from .exceptions import (
 )
 
 logger = logging.getLogger(__name__)
+
+#: RFC 6901, section 3: escaped = "~" ( "0" / "1" )
+INVALID_ESCAPE = re.compile("~(?![01])")
+#: RFC 6901, section 4: array-index = %x30 / ( %x31-39 *(%x30-39) )
+ARRAY_INDEX = re.compile("0|[1-9][0-9]*")
 
 
 class DocumentPointer:
@@ -121,6 +127,8 @@ class Pointer:
 
         if _:
             for part in children.split("/"):
+                if INVALID_ESCAPE.search(part):
+                    raise ParseError(pointer, "~ escapes only 0 and 1")
                 part = part.replace("~1", "/")
                 part = part.replace("~0", "~")
                 token = ChildToken(part)
