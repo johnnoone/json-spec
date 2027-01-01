@@ -7,9 +7,8 @@ jsonspec.validators.util
 import ipaddress
 import logging
 import re
-import time
 from collections.abc import Mapping, MutableMapping, MutableSequence, Sequence
-from datetime import date, datetime, timedelta, tzinfo
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 from .ecma import ecma_regex
@@ -42,6 +41,9 @@ _OFFSET = (
 FULL_DATE = re.compile(_DATE + r"\Z")
 PARTIAL_TIME = re.compile(_TIME + r"\Z")
 DATE_TIME = re.compile(_DATE + "[Tt]" + _TIME + r"(?:\.[0-9]+)?" + _OFFSET + r"\Z")
+LOCAL_OR_DATE_TIME = re.compile(
+    _DATE + "[Tt]" + _TIME + r"(?:\.[0-9]+)?(?:" + _OFFSET + r")?\Z"
+)
 UTC_DATE_TIME = re.compile(_DATE + "[Tt]" + _TIME + r"(?:\.[0-9]+)?[Zz]\Z")
 
 # RFC 3986, appendix A
@@ -284,41 +286,24 @@ def uncamel(name):
     return response
 
 
-class offset(tzinfo):
-    def __init__(self, value):
-        self.value = value
-
-    def utcoffset(self, dt):
-        hours, minutes = self.value.split(":", 1)
-        return timedelta(hours=int(hours), minutes=int(minutes))
-
-    def tzname(self, dt):
-        return f"{self.value}"
-
-
 def rfc3339_to_datetime(data):
-    """convert a rfc3339 date representation into a Python datetime"""
-    try:
-        ts = time.strptime(data, "%Y-%m-%d")
-        return date(*ts[:3])
-    except ValueError:
-        pass
+    """Convert an RFC 3339 date, or date-time, into a date or an aware datetime.
 
+    A date-time without an offset is taken as UTC.
+    """
     try:
-        dt, _, tz = data.partition("Z")
-        if tz:
-            tz = offset(tz)
-        else:
-            tz = offset("00:00")
-        if "." in dt and dt.rsplit(".", 1)[-1].isdigit():
-            ts = time.strptime(dt, "%Y-%m-%dT%H:%M:%S.%f")
-        else:
-            ts = time.strptime(dt, "%Y-%m-%dT%H:%M:%S")
-        return datetime(*ts[:6], tzinfo=tz)
-    except ValueError as error:
+        if FULL_DATE.match(data):
+            return date.fromisoformat(data)
+        if not LOCAL_OR_DATE_TIME.match(data):
+            raise ValueError("not RFC 3339")
+        value = datetime.fromisoformat(data.upper())
+    except (TypeError, ValueError) as error:
         raise ValueError(
             f"date-time {data!r} is not a valid rfc3339 date representation"
         ) from error
+    if value.tzinfo is None or value.utcoffset() == timedelta(0):
+        value = value.replace(tzinfo=UTC)
+    return value
 
 
 def validate_css_color(obj):
