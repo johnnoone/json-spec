@@ -7,6 +7,7 @@ jsonspec.reference.providers
 import json
 import logging
 import os
+from collections.abc import Mapping
 from importlib.metadata import entry_points as load_entry_points
 from pathlib import Path
 
@@ -91,7 +92,7 @@ class FilesystemProvider(Provider):
     """
 
     def __init__(self, directory, prefix=None, aliases=None):
-        self.directory = directory
+        self.directory = Path(directory)
         prefix = prefix or ""
         if prefix and prefix[-1] not in ":/#":
             prefix += "/" if "/" in prefix else ":"
@@ -99,13 +100,16 @@ class FilesystemProvider(Provider):
         self.loaded = False
         self.aliases = aliases or {}
 
+    def _path_name(self, filename):
+        return filename.relative_to(self.directory).with_suffix("").as_posix()
+
     def _spec_name(self, schema, filename):
         # Let's assume the schema knows its name more accurately than
         # its path can provide.
-        if schema.get("id"):
-            return schema["id"]
-        else:
-            return filename.as_posix()[len(self.directory) : -5].lstrip("/")
+        if isinstance(schema, Mapping) and isinstance(schema.get("id"), str):
+            name = schema["id"]
+            return name[:-1] if name.endswith("#") else name
+        return self._path_name(filename)
 
     @property
     def data(self):
@@ -122,7 +126,7 @@ class FilesystemProvider(Provider):
                 data[spec] = schema
             # set the fallbacks
             for spec in sorted(data.keys(), reverse=True):
-                if spec.startswith("draft-"):
+                if spec.startswith("draft-") and "/" in spec:
                     metaspec = spec.split("/", 1)[1]
                     if metaspec not in data:
                         data[metaspec] = data[spec]
@@ -135,8 +139,8 @@ class FilesystemProvider(Provider):
         spec = uri
         if uri.startswith(self.prefix):
             spec = uri[len(self.prefix) :]
-            if spec.endswith("#"):
-                spec = spec[:-1]
+        if spec.endswith("#"):
+            spec = spec[:-1]
 
         spec = self.aliases.get(spec, spec)
         try:
@@ -173,7 +177,7 @@ class SpecProvider(FilesystemProvider):
         )
 
     def _spec_name(self, schema, filename):
-        return filename.as_posix()[len(self.directory) : -5].lstrip("/")
+        return self._path_name(filename)
 
 
 class ProxyProvider(Provider):
