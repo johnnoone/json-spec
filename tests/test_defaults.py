@@ -9,7 +9,7 @@ The defaults are filled in after validation: they are never validated.
 import pytest
 
 from jsonspec.reference.providers import SpecProvider
-from jsonspec.validators import Factory, load
+from jsonspec.validators import load
 
 
 def test_issue_14_hyper_schema_validates_a_schema():
@@ -22,16 +22,8 @@ def test_issue_14_hyper_schema_validates_a_schema():
             {"href": "/customers", "rel": "create", "schema": {"$ref": "#"}},
         ],
     }
-    saved = dict(Factory.compilers)
-    Factory.compilers["http://json-schema.org/draft-04/hyper-schema#"] = (
-        Factory.compilers["http://json-schema.org/draft-04/schema#"]
-    )
-    try:
-        validator = load(provider["draft-04/hyper-schema"], provider=provider)
-        result = validator.validate(schema)
-    finally:
-        Factory.compilers.clear()
-        Factory.compilers.update(saved)
+    validator = load(provider["draft-04/hyper-schema"], provider=provider)
+    result = validator.validate(schema)
     # it ends, with the meta-schema's defaults filled in
     assert result["properties"]["name"]["type"] == "string"
     assert result["additionalItems"] == {}

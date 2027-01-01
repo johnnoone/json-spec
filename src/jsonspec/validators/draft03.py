@@ -36,6 +36,7 @@ def _check_pattern(pattern, schema):
         raise CompilationError("{!r} is not a regex: {}".format(pattern, error), schema)
 
 
+@register(spec="http://json-schema.org/draft-03/hyper-schema#")
 @register(spec="http://json-schema.org/draft-03/schema#")
 def compile(schema, pointer, context, scope=None):
     """
