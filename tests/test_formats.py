@@ -202,3 +202,16 @@ def test_more_invalid_uris(uri):
 )
 def test_more_valid_uris(uri):
     assert validate_uri(uri) == uri
+
+
+def test_draft3_date_time_takes_an_offset():
+    # draft 3 recommends UTC; the current suite takes any RFC 3339 offset
+    from jsonspec.validators import load
+
+    validator = load(
+        {"format": "date-time"}, spec="http://json-schema.org/draft-03/schema#"
+    )
+    for value in ("1990-12-31T15:59:50.123-08:00", "1963-06-19T08:30:06Z"):
+        assert validator.validate(value) == value
+    with pytest.raises(ValidationError):
+        validator.validate("1990-12-31T15:59:59-24:00")

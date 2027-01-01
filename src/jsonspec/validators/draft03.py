@@ -437,7 +437,7 @@ class Draft03Validator(Validator):
         Expected draft03  Alias of
         ----------------- ------------
         color             css.color
-        date-time         utc.datetime
+        date-time         rfc3339.datetime
         date              utc.date
         time              utc.time
         utc-millisec      utc.millisec
@@ -456,7 +456,7 @@ class Draft03Validator(Validator):
         if "format" in self.attrs:
             substituted = {
                 "color": "css.color",
-                "date-time": "utc.datetime",
+                "date-time": "rfc3339.datetime",
                 "date": "utc.date",
                 "time": "utc.time",
                 "utc-millisec": "utc.millisec",

@@ -28,13 +28,9 @@ SPECS = {
 # The marks are strict: a case listed here that starts passing fails the
 # run until it leaves the table.
 BIGNUM = "Python reads JSON numbers as floats: distinct decimals collapse"
-DRAFT3_DATE_TIME = "draft-03 date-time takes UTC only"
 
 # fmt: off
 KNOWN_FAILURES = {
-    ('draft3', 'format-date-time.json', 'validation of date-time strings', 'a valid date-time string with plus offset'): DRAFT3_DATE_TIME,
-    ('draft3', 'format-date-time.json', 'validation of date-time strings', 'a valid date-time string with minus offset'): DRAFT3_DATE_TIME,
-    ('draft3', 'format-date-time.json', 'validation of date-time strings', 'a valid date-time with a leap second, with minus offset'): DRAFT3_DATE_TIME,
     ('draft3', 'optional/bignum.json', 'float comparison with high precision (boolean)', 'below the exclusive maximum is valid'): BIGNUM,
     ('draft4', 'optional/bignum.json', 'float comparison with high precision (boolean)', 'below the exclusive maximum is valid'): BIGNUM,
     ('draft3', 'optional/bignum.json', 'float comparison with high precision on negative numbers (boolean)', 'above the exclusive minimum is valid'): BIGNUM,
