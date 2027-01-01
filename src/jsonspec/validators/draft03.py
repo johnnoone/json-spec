@@ -9,6 +9,7 @@ import logging
 import re
 from copy import deepcopy
 from decimal import Decimal
+from fractions import Fraction
 from urllib.parse import urljoin
 
 from jsonspec.validators.exceptions import ValidationError
@@ -384,9 +385,9 @@ class Draft03Validator(Validator):
 
     def validate_divisible_by(self, obj, pointer=None):
         if "divisible_by" in self.attrs:
-            factor = Decimal(str(self.attrs["divisible_by"]))
-            orig = Decimal(str(obj))
-            if orig % factor != 0:
+            # exact at any magnitude, where Decimal runs out of precision
+            factor = Fraction(str(self.attrs["divisible_by"]))
+            if Fraction(str(obj)) % factor != 0:
                 self.fail("Not a multiple of {}", obj, pointer)
         return obj
 

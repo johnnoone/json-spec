@@ -9,6 +9,7 @@ import logging
 import re
 from copy import deepcopy
 from decimal import Decimal
+from fractions import Fraction
 from urllib.parse import urljoin
 
 from jsonspec.validators.exceptions import ValidationError
@@ -534,9 +535,9 @@ class Draft04Validator(Validator):
 
     def validate_multiple_of(self, obj, pointer=None):
         if "multiple_of" in self.attrs:
-            factor = Decimal(str(self.attrs["multiple_of"]))
-            orig = Decimal(str(obj))
-            if orig % factor != 0:
+            # exact at any magnitude, where Decimal runs out of precision
+            factor = Fraction(str(self.attrs["multiple_of"]))
+            if Fraction(str(obj)) % factor != 0:
                 self.fail("Forbidden value", obj, pointer)
         return obj
 

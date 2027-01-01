@@ -25,7 +25,6 @@ SPECS = {
 # Cases jsonspec does not pass yet, by (draft, file, group, test).
 # The marks are strict: a case that starts passing fails the run until it
 # leaves this table.
-MULTIPLE_OF = "multipleOf crashes when the quotient overflows"
 PERCENT = "$ref fragments are not percent-decoded"
 IDS = "ids inside a schema are not indexed"
 FORMAT_DATE_TIME = "date-time format rejects valid RFC 3339 and accepts invalid"
@@ -35,7 +34,6 @@ FORMAT_HOSTNAME = "hostname format rejects labels ending with a digit"
 FORMAT_IPV6 = "ipv6 format accepts a zone id"
 FORMAT_URI = "uri format accepts spaces and bad schemes"
 REGEX = "patterns follow Python re, not ECMA 262"
-FLOAT_OVERFLOW = "multipleOf does not handle float overflow"
 
 # fmt: off
 KNOWN_FAILURES = {
@@ -137,10 +135,6 @@ KNOWN_FAILURES = {
     ('draft4', 'refRemote.json', 'base URI change - change folder in subschema', 'string is invalid'): IDS,
     ('draft4', 'refRemote.json', 'Location-independent identifier in remote ref', 'integer is valid'): IDS,
     ('draft4', 'refRemote.json', 'Location-independent identifier in remote ref', 'string is invalid'): IDS,
-    # multipleOf crashes when the quotient overflows
-    ('draft4', 'multipleOf.json', 'float division = inf', 'invalid, but naive implementations may raise an overflow error'): MULTIPLE_OF,
-    # multipleOf does not handle float overflow
-    ('draft4', 'optional/float-overflow.json', 'all integers are multiples of 0.5, if overflow is handled', 'valid if optional overflow handling is implemented'): FLOAT_OVERFLOW,
     # hostname format rejects labels ending with a digit
     ('draft4', 'optional/format/hostname.json', 'validation of host names', 'single label ending with digit'): FORMAT_HOSTNAME,
     # ipv6 format accepts a zone id
