@@ -40,7 +40,7 @@ class Target:
             except ExtractError as error:
                 if raise_onerror:
                     raise Error(*error.args)
-                logger.exception(error)
+                logger.debug("check %s: %s", pointer, error)
                 return False
         return obj == expected
 

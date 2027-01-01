@@ -245,11 +245,9 @@ class ChildToken(PointerToken):
                 if not bypass_ref and "$ref" in obj:
                     raise RefError(obj, "presence of a $ref member")
             return obj
-        except ExtractError as error:
-            logger.exception(error)
+        except ExtractError:
             raise
         except Exception as error:
-            logger.exception(error)
             args = [arg for arg in error.args if arg not in (self, obj)]
             raise ExtractError(obj, *args)
 

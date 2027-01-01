@@ -436,8 +436,7 @@ class Draft04Validator(Validator):
             try:
                 return self.formats[substituted](obj)
             except ValidationError as error:
-                logger.error(error)
-                self.fail("Forbidden value", obj, pointer)
+                self.fail(error.args[0], obj, pointer)
         return obj
 
     def validate_items(self, obj, pointer=None):

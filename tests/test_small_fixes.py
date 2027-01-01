@@ -44,3 +44,30 @@ def test_messages_name_the_value():
     with pytest.raises(ValidationError) as error:
         load(schema, spec="http://json-schema.org/draft-03/schema#").validate(4)
     assert "Not a multiple of 3" in repr(error.value.flatten())
+
+
+@pytest.mark.parametrize(
+    "spec",
+    [
+        "http://json-schema.org/draft-03/schema#",
+        "http://json-schema.org/draft-04/schema#",
+    ],
+)
+def test_format_errors_say_why_and_where(spec):
+    schema = {"properties": {"mail": {"format": "email"}}}
+    with pytest.raises(ValidationError) as error:
+        load(schema, spec=spec).validate({"mail": "nobody"})
+    assert error.value.flatten() == {"#/mail": {"'nobody' is not a valid email"}}
+
+
+def test_expected_failures_log_nothing(caplog):
+    from jsonspec.operations import check
+    from jsonspec.pointer import ExtractError, extract
+
+    with caplog.at_level("INFO"):
+        with pytest.raises(ExtractError):
+            extract({"foo": []}, "/foo/2")
+        assert check({"foo": []}, "/foo/2", "x") is False
+        with pytest.raises(ValidationError):
+            load({"format": "email"}).validate("nobody")
+    assert caplog.records == []

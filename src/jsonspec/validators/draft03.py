@@ -451,7 +451,10 @@ class Draft03Validator(Validator):
                 "host-name": "hostname",
             }.get(self.attrs["format"], self.attrs["format"])
             logger.debug("use %s", substituted)
-            return self.formats[substituted](obj)
+            try:
+                return self.formats[substituted](obj)
+            except ValidationError as error:
+                self.fail(error.args[0], obj, pointer)
         return obj
 
     def validate_items(self, obj, pointer=None):
