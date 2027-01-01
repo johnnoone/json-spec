@@ -43,7 +43,7 @@ This module expose a cli command with multiple operations.
 **json add** will transform the json document::
 
     $ json add '#/foo/1' --fragment-file=fragment.json --document-json='{"foo": ["bar", "baz"]}'
-    $ echo '{"foo": ["bar", "baz"]}' | json add '#/foo/1' --fragment-json='first'
+    $ echo '{"foo": ["bar", "baz"]}' | json add '#/foo/1' --fragment-json='"first"'
     $ json add '#/foo/1' --fragment-file=fragment.json --document-file=doc.json
     $ json add '#/foo/1' --fragment-file=fragment.json < doc.json
 
@@ -70,10 +70,10 @@ This module expose a cli command with multiple operations.
 
 **json move** will remove the value at a specified location and it will add the value to the target location::
 
-    $ json move '#/foo/2' --target='#/foo/1' --document-json='{"foo": ["bar", "baz"]}'
-    $ echo '{"foo": ["bar", "baz"]}' | json move '#/foo/2' --target='#/foo/1'
-    $ json move '#/foo/2' --target='#/foo/1' --document-file=doc.json
-    $ json move '#/foo/2' --target='#/foo/1' < doc.json
+    $ json move '#/foo/1' --target='#/foo/0' --document-json='{"foo": ["bar", "baz"]}'
+    $ echo '{"foo": ["bar", "baz"]}' | json move '#/foo/1' --target='#/foo/0'
+    $ json move '#/foo/1' --target='#/foo/0' --document-file=doc.json
+    $ json move '#/foo/1' --target='#/foo/0' < doc.json
 
 **json remove** will remove the value at a specified location::
 
