@@ -1,9 +1,8 @@
 """
-    tests.tests_errors
-    ~~~~~~~~~~~~~~~~~~
+tests.tests_errors
+~~~~~~~~~~~~~~~~~~
 
 """
-
 
 import pytest
 

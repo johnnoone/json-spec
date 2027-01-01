@@ -1,10 +1,12 @@
 """
-    jsonspec.reference.util
-    ~~~~~~~~~~~~~~~~~~~~~~~
+jsonspec.reference.util
+~~~~~~~~~~~~~~~~~~~~~~~
 
 """
 
 __all__ = ["ref", "Mapping", "MutableMapping"]
+
+from collections.abc import Mapping, MutableMapping
 
 
 def ref(obj):
@@ -13,6 +15,3 @@ def ref(obj):
         return obj["$ref"]
     except (KeyError, TypeError):
         return None
-
-
-from collections.abc import Mapping, MutableMapping

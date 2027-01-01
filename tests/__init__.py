@@ -1,6 +1,6 @@
 """
-    tests
-    ~~~~~
+tests
+~~~~~
 """
 
 __all__ = ["fixture", "fixture_dir", "TestCase", "MyMappingType", "MySequenceType"]
@@ -38,18 +38,7 @@ class TestCase(unittest.TestCase):
 
 class MyMappingType(dict, MutableMapping):
     def copy(self):
-        if self.__class__ is UserDict:
-            return UserDict(self.data.copy())
-        import copy
-
-        data = self.data
-        try:
-            self.data = {}
-            c = copy.copy(self)
-        finally:
-            self.data = data
-        c.update(self)
-        return c
+        return self.__class__(self)
 
 
 class MySequenceType(list, MutableSequence):

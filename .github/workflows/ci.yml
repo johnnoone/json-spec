@@ -1,33 +1,56 @@
-# This workflow will install Python dependencies, run tests and lint with a variety of Python versions
-# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-python
-
-name: Python package
+name: CI
 
 on:
   push:
-    branches: [ "master", "develop" ]
+    branches: ["master", "develop"]
   pull_request:
-    branches: [ "master", "develop" ]
+
+permissions:
+  contents: read
 
 jobs:
-  build:
-
+  lint:
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv run --locked ruff format --check .
+      - run: uv run --locked ruff check .
+
+  test:
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.8", "3.9", "3.10", "3.11", "3.12"]
-
+        os: [ubuntu-latest]
+        python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
+        include:
+          - os: macos-latest
+            python-version: "3.15"
     steps:
-    - uses: actions/checkout@v3
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v3
-      with:
-        python-version: ${{ matrix.python-version }}
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip poetry
-        poetry install --no-interaction
-    - name: Test with pytest
-      run: |
-        poetry run pytest
+      - uses: actions/checkout@v7
+        with:
+          # the JSON-Schema-Test-Suite lives in tests/suite
+          submodules: true
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: uv run --locked pytest --cov --cov-report=term-missing
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # the sdist ships tests/suite so its tests can run
+          submodules: true
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv build
+      - name: Smoke-test the wheel outside the source tree
+        run: >-
+          uv run --isolated --no-project --with dist/*.whl --
+          json extract '#/foo/1' --document-json='{"foo": ["bar", "baz"]}'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/

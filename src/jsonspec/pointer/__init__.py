@@ -1,9 +1,9 @@
 """
-    jsonspec.pointer
-    ~~~~~~~~~~~~
+jsonspec.pointer
+~~~~~~~~~~~~
 
-    JSON Pointer defines a string syntax for identifying a specific value
-    within a JavaScript Object Notation (JSON) document.
+JSON Pointer defines a string syntax for identifying a specific value
+within a JavaScript Object Notation (JSON) document.
 
 """
 
@@ -18,6 +18,9 @@ __all__ = [
     "LastElement",
     "OutOfBounds",
     "OutOfRange",
+    "ParseError",
+    "UnstagedError",
+    "WrongType",
 ]  # noqa
 
 import logging

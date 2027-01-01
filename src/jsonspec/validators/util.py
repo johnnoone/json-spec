@@ -1,6 +1,6 @@
 """
-    jsonspec.validators.util
-    ~~~~~~~~~~~~~~~~~~~~~~~~
+jsonspec.validators.util
+~~~~~~~~~~~~~~~~~~~~~~~~
 
 """
 
@@ -317,9 +317,7 @@ def validate_ipv4(obj):
         obj = str(obj)
         ipaddress.IPv4Address(obj)
     except (ipaddress.AddressValueError, ipaddress.NetmaskValueError):
-        raise ValidationError(
-            "{!r} does not appear to " "be an IPv4 address".format(obj)
-        )
+        raise ValidationError("{!r} does not appear to be an IPv4 address".format(obj))
     return obj
 
 
@@ -328,9 +326,7 @@ def validate_ipv6(obj):
         obj = str(obj)
         ipaddress.IPv6Address(obj)
     except (ipaddress.AddressValueError, ipaddress.NetmaskValueError):
-        raise ValidationError(
-            "{!r} does not appear to " "be an IPv6 address".format(obj)
-        )
+        raise ValidationError("{!r} does not appear to be an IPv6 address".format(obj))
     return obj
 
 
@@ -339,9 +335,9 @@ def validate_regex(obj):
     import re
 
     try:
-        patt = re.compile(obj)
-    except:
-        raise ValidationError("Not a regex", obj)
+        re.compile(obj)
+    except Exception as error:
+        raise ValidationError("Not a regex", obj) from error
     return obj
 
 

@@ -1,13 +1,12 @@
 """
-    tests.tests_dratf04
-    ~~~~~~~~~~~~~~~~~~~~~~
+tests.tests_dratf04
+~~~~~~~~~~~~~~~~~~~~~~
 
-    Test against `Common test suite`_.
+Test against `Common test suite`_.
 
-    .. _`Common test suite`:: https://github.com/json-schema/JSON-Schema-Test-Suite
+.. _`Common test suite`:: https://github.com/json-schema/JSON-Schema-Test-Suite
 """
 
-import io
 import logging
 import os
 from pathlib import Path
@@ -24,6 +23,8 @@ here = os.path.dirname(os.path.abspath(__file__))
 
 def contents(*paths):
     fullpath = os.path.join(here, "suite", *paths)
+    if not os.path.isdir(fullpath):
+        raise RuntimeError(f"{fullpath} is missing: run `git submodule update --init`")
     d = len(fullpath)
     for filepath in Path(fullpath).glob("**/*.json"):
         with filepath.open("r", encoding="utf-8") as file:
@@ -54,7 +55,9 @@ def scenarios(draft):
                 )
 
 
-@pytest.mark.parametrize("schema, description, data, valid, src", scenarios("draft3"))
+@pytest.mark.parametrize(
+    "schema, description, data, valid, src", list(scenarios("draft3"))
+)
 def test_common(schema, description, data, valid, src):
     try:
         load(

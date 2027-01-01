@@ -1,14 +1,14 @@
 """
-    jsonspec.reference
-    ~~~~~~~~~~~~~~~~~~
+jsonspec.reference
+~~~~~~~~~~~~~~~~~~
 
-    A JSON Reference is a JSON object, which contains a member named
-    "$ref", which has a JSON string value.  Example:
+A JSON Reference is a JSON object, which contains a member named
+"$ref", which has a JSON string value.  Example:
 
-    { "$ref": "http://example.com/example.json#/foo/bar" }
+{ "$ref": "http://example.com/example.json#/foo/bar" }
 
-    If a JSON value does not have these characteristics, then it SHOULD
-    NOT be interpreted as a JSON Reference.
+If a JSON value does not have these characteristics, then it SHOULD
+NOT be interpreted as a JSON Reference.
 
 """
 

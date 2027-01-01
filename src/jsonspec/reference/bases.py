@@ -1,6 +1,6 @@
 """
-    jsonspec.reference.bases
-    ~~~~~~~~~~~~~~~~~~~~~~~~
+jsonspec.reference.bases
+~~~~~~~~~~~~~~~~~~~~~~~~
 
 """
 

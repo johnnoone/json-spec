@@ -1,8 +1,8 @@
 """
-    jsonspec.validators.draft04
-    ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+jsonspec.validators.draft04
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-    Implements JSON Schema draft04.
+Implements JSON Schema draft04.
 """
 
 import logging
@@ -233,9 +233,7 @@ def compile(schema, pointer, context, scope=None):
     if "patternProperties" in schm:
         attrs["pattern_properties"] = schm.pop("patternProperties")
         if not isinstance(attrs["pattern_properties"], dict):
-            raise CompilationError(
-                "patternProperties must be an object", schema
-            )  # noqa
+            raise CompilationError("patternProperties must be an object", schema)  # noqa
         for subname, subschema in attrs["pattern_properties"].items():
             subpointer = pointer_join(pointer, "patternProperties", subname)
             compiled = compile(subschema, subpointer, context, scope)
@@ -284,8 +282,8 @@ class Draft04Validator(Validator):
         self.attrs = attrs
         self.attrs.setdefault("additional_items", True)
         self.attrs.setdefault("additional_properties", True)
-        self.attrs.setdefault("exclusive_maximum", False),
-        self.attrs.setdefault("exclusive_minimum", False),
+        (self.attrs.setdefault("exclusive_maximum", False),)
+        (self.attrs.setdefault("exclusive_minimum", False),)
         self.attrs.setdefault("pattern_properties", {})
         self.attrs.setdefault("properties", {})
         self.uri = uri
@@ -390,9 +388,7 @@ class Draft04Validator(Validator):
             if key in obj:
                 if isinstance(dependencies, sequence_types):
                     for name in set(dependencies) - set(obj.keys()):
-                        self.fail(
-                            "Missing property", obj, pointer_join(pointer, name)
-                        )  # noqa
+                        self.fail("Missing property", obj, pointer_join(pointer, name))  # noqa
                 else:
                     dependencies(obj)
         return obj
@@ -441,9 +437,7 @@ class Draft04Validator(Validator):
                 validator = items
                 for index, element in enumerate(obj):
                     with self.catch_fail():
-                        obj[index] = validator(
-                            element, pointer_join(pointer, index)
-                        )  # noqa
+                        obj[index] = validator(element, pointer_join(pointer, index))  # noqa
                 return obj
             elif isinstance(items, (list, tuple)):
                 additionals = self.attrs["additional_items"]
@@ -594,9 +588,7 @@ class Draft04Validator(Validator):
             if name in obj:
                 with self.catch_fail():
                     pending.discard(name)
-                    obj[name] = validator(
-                        obj[name], pointer_join(pointer, name)
-                    )  # noqa
+                    obj[name] = validator(obj[name], pointer_join(pointer, name))  # noqa
                     validated.add(name)
 
         for pattern, validator in self.attrs["pattern_properties"].items():
@@ -604,9 +596,7 @@ class Draft04Validator(Validator):
                 if re.search(pattern, name):
                     with self.catch_fail():
                         pending.discard(name)
-                        obj[name] = validator(
-                            obj[name], pointer_join(pointer, name)
-                        )  # noqa
+                        obj[name] = validator(obj[name], pointer_join(pointer, name))  # noqa
                         validated.add(name)
 
         if not pending:
@@ -618,9 +608,7 @@ class Draft04Validator(Validator):
 
         if additionals is False:
             for name in pending:
-                self.fail(
-                    "Forbidden property", obj, pointer_join(pointer, name)
-                )  # noqa
+                self.fail("Forbidden property", obj, pointer_join(pointer, name))  # noqa
             return obj
 
         validator = additionals
@@ -633,9 +621,7 @@ class Draft04Validator(Validator):
         if "required" in self.attrs:
             for name in self.attrs["required"]:
                 if name not in obj:
-                    self.fail(
-                        "Missing property", obj, pointer_join(pointer, name)
-                    )  # noqa
+                    self.fail("Missing property", obj, pointer_join(pointer, name))  # noqa
         return obj
 
     def validate_type(self, obj, pointer=None):
@@ -673,7 +659,7 @@ class Draft04Validator(Validator):
         """
         Returns True, beceause it is meaningless in draft04.
         """
-        logger.warn("asking for is_optional")
+        logger.warning("asking for is_optional")
         return True
 
     def fail(self, reason, obj, pointer=None):

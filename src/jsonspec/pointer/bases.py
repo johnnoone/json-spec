@@ -1,9 +1,8 @@
 """
-    jsonspec.pointer.bases
-    ~~~~~~~~~~~~~~~~~~~~~~
+jsonspec.pointer.bases
+~~~~~~~~~~~~~~~~~~~~~~
 
 """
-
 
 __all__ = ["DocumentPointer", "Pointer", "PointerToken"]
 
@@ -205,7 +204,7 @@ class StagesToken(PointerToken):
             except AttributeError:
                 raise UnstagedError(
                     obj,
-                    "{!r} must be staged before " "exploring its parents".format(obj),
+                    "{!r} must be staged before exploring its parents".format(obj),
                 )
         if self.member:
             return obj.parent_member
@@ -233,7 +232,7 @@ class ChildToken(PointerToken):
                 obj = self.extract_sequence(obj)
             else:
                 raise WrongType(
-                    obj, "{!r} does not apply " "for {!r}".format(str(self), obj)
+                    obj, "{!r} does not apply for {!r}".format(str(self), obj)
                 )
 
             if isinstance(obj, Mapping):
@@ -263,9 +262,7 @@ class ChildToken(PointerToken):
         if self == "-":
             raise LastElement(obj, "last element is needed")
         if not self.isdigit():
-            raise WrongType(
-                obj, "{!r} does not apply " "for sequence".format(str(self))
-            )
+            raise WrongType(obj, "{!r} does not apply for sequence".format(str(self)))
         try:
             return obj[int(self)]
         except IndexError:

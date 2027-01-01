@@ -7,9 +7,8 @@ jsonspec.reference.providers
 import json
 import logging
 import os
+from importlib.metadata import entry_points as load_entry_points
 from pathlib import Path
-
-from jsonspec._compat import load_entry_points
 
 from .bases import Provider
 from .exceptions import NotFound

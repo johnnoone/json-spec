@@ -1,6 +1,6 @@
 """
-    jsonspec.cli
-    ~~~~~~~~~~~~
+jsonspec.cli
+~~~~~~~~~~~~
 
 """
 
@@ -10,10 +10,10 @@ import os
 import stat
 import sys
 from functools import wraps
+from importlib.metadata import entry_points as load_entry_points
 from textwrap import dedent
 
 from jsonspec import driver
-from jsonspec._compat import load_entry_points
 
 try:
     from termcolor import colored
@@ -63,10 +63,15 @@ def JSONStruct(string):
     return driver.loads(string)
 
 
-class JSONFile(argparse.FileType):
-    def __call__(self, string):
-        file = super(JSONFile, self).__call__(string)
-        return driver.load(file)
+def JSONFile(string):
+    """Load the json document at path ``string`` (``-`` reads stdin)."""
+    if string == "-":
+        return driver.load(sys.stdin)
+    try:
+        with open(string, encoding="utf-8") as file:
+            return driver.load(file)
+    except OSError as error:
+        raise argparse.ArgumentTypeError(f"can't open '{string}': {error}") from error
 
 
 def document_arguments(parser):
@@ -80,7 +85,7 @@ def document_arguments(parser):
     )
     group.add_argument(
         "--document-file",
-        type=JSONFile("r"),
+        type=JSONFile,
         help="json filename",
         dest="document_file",
         metavar="<doc>",
@@ -98,7 +103,7 @@ def schema_arguments(parser):
     )
     group.add_argument(
         "--schema-file",
-        type=JSONFile("r"),
+        type=JSONFile,
         help="json filename",
         dest="schema_file",
         metavar="<schema>",
@@ -116,7 +121,7 @@ def fragment_arguments(parser):
     )
     group.add_argument(
         "--fragment-file",
-        type=JSONFile("r"),
+        type=JSONFile,
         help="json filename",
         dest="fragment_file",
         metavar="<fragment>",
@@ -247,7 +252,7 @@ class AddCommand(Command):
             return driver.dumps(response, indent=args.indent)
         except Error as error:
             raise Exception(error)
-        except ParseError as error:
+        except ParseError:
             raise Exception("{} is not a valid pointer".format(args.pointer))
 
 
@@ -282,9 +287,9 @@ class CheckCommand(Command):
                 return "It validates"
             else:
                 raise Exception("It does not validate")
-        except Error as error:
+        except Error:
             raise Exception("It does not validate")
-        except ParseError as error:
+        except ParseError:
             raise Exception("{} is not a valid pointer".format(args.pointer))
 
 
@@ -320,7 +325,7 @@ class CopyCommand(Command):
             return driver.dumps(response, indent=args.indent)
         except Error as error:
             raise Exception(error)
-        except ParseError as error:
+        except ParseError:
             raise Exception("{} is not a valid pointer".format(args.pointer))
 
 
@@ -390,7 +395,7 @@ class MoveCommand(Command):
             return driver.dumps(response, indent=args.indent)
         except Error as error:
             raise Exception(error)
-        except ParseError as error:
+        except ParseError:
             raise Exception("{} is not a valid pointer".format(args.pointer))
 
 
@@ -460,7 +465,7 @@ class ReplaceCommand(Command):
             return driver.dumps(response, indent=args.indent)
         except Error as error:
             raise Exception(error)
-        except ParseError as error:
+        except ParseError:
             raise Exception("{} is not a valid pointer".format(args.pointer))
 
 
@@ -520,17 +525,13 @@ def get_parser():
     for name, command_class in sorted(cmds):
         description, help, epilog = None, None, None
         if command_class.__doc__:
-            description, _, epilog = command_class.__doc__.lstrip().partition(
-                "\n\n"
-            )  # noqa
+            description, _, epilog = command_class.__doc__.lstrip().partition("\n\n")  # noqa
 
             if description:
                 description = description.replace("\n", " ")
 
             if epilog:
-                epilog = (
-                    dedent(epilog).replace("    ", "  ").replace("::\n\n", ":\n")
-                )  # noqa
+                epilog = dedent(epilog).replace("    ", "  ").replace("::\n\n", ":\n")  # noqa
         description = command_class.description or description
         epilog = command_class.epilog or epilog
         help = command_class.help or description

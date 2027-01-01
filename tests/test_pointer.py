@@ -1,12 +1,11 @@
 """
-    tests.tests_reference
-    ~~~~~~~~~~~~~~~~~~~~~
+tests.tests_reference
+~~~~~~~~~~~~~~~~~~~~~
 
 """
 
-from jsonspec.pointer import DocumentPointer, Pointer, RefError
+from jsonspec.pointer import DocumentPointer, Pointer, RefError, extract, stage
 from jsonspec.pointer import exceptions as events
-from jsonspec.pointer import extract, stage
 
 from . import MyMappingType, MySequenceType, TestCase
 

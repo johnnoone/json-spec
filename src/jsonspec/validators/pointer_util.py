@@ -1,6 +1,6 @@
 """
-    jsonspec.validators.pointer_util
-    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+jsonspec.validators.pointer_util
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 """
 

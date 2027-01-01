@@ -64,11 +64,11 @@ Ready to contribute? Here's how to set up `jsonspec` for local development.
 
     $ git clone git@github.com:your_name_here/jsonspec.git
 
-3. Install your local copy into a virtualenv. Assuming you have virtualenvwrapper installed, this is how you set up your fork for local development::
+3. Fetch the JSON-Schema test suite and install the project with uv_::
 
-    $ mkvirtualenv jsonspec
     $ cd jsonspec/
-    $ python setup.py develop
+    $ git submodule update --init
+    $ uv sync
 
 4. Create a branch for local development::
 
@@ -76,13 +76,15 @@ Ready to contribute? Here's how to set up `jsonspec` for local development.
 
    Now you can make your changes locally.
 
-5. When you're done making changes, check that your changes pass flake8 and the tests, including testing other Python versions with tox::
+5. When you're done making changes, check that your changes pass ruff and the tests::
 
-    $ flake8 jsonspec tests
-    $ python setup.py test
-    $ tox
+    $ uv run ruff format .
+    $ uv run ruff check .
+    $ uv run pytest
 
-   To get flake8 and tox, just pip install them into your virtualenv.
+   To test against another Python version, pass it to uv::
+
+    $ uv run --python 3.11 pytest
 
 6. Commit your changes and push your branch to GitHub::
 
@@ -102,9 +104,9 @@ Before you submit a pull request, check that it meets these guidelines:
 2. If the pull request adds functionality, the docs should be updated. Put
    your new functionality into a function with a docstring, and add the
    feature to the list in README.rst.
-3. The pull request should work for Python 2.7, 3.3 and for PyPy. Check
-   https://travis-ci.org/johnnoone/json-spec/pull_requests
-   and make sure that the tests pass for all supported Python versions.
+3. The pull request should work for every supported Python version (3.11 and
+   above). Check https://github.com/johnnoone/json-spec/actions
+   and make sure that the tests pass for all of them.
 
 
 Tips
@@ -112,4 +114,6 @@ Tips
 
 To run a subset of tests::
 
-	$ python -m unittest tests.test_jsonspec
+	$ uv run pytest tests/test_pointer.py
+
+.. _uv: https://docs.astral.sh/uv/

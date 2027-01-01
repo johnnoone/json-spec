@@ -6,8 +6,8 @@ jsonspec.validators.formats
 
 import logging
 from functools import partial
-
-from jsonspec._compat import PackageNotFoundError, load_entry_points
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import entry_points as load_entry_points
 
 from .exceptions import CompilationError
 
@@ -89,13 +89,13 @@ class FormatRegistry:
                 if entrypoint.name == name:
                     self.loaded[name] = entrypoint.load()
                     return self.loaded[name]
-            except PackageNotFoundError as error:
+            except PackageNotFoundError:
                 pass
 
         if error:
-            logger.warn("Unable to load %s: %s is missing", name, error)
+            logger.warning("Unable to load %s: %s is missing", name, error)
         else:
-            logger.warn("%s is not defined", name)
+            logger.warning("%s is not defined", name)
 
         def fallback(obj):
             logger.info("Unable to validate %s: %s is missing", name, error)

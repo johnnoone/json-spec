@@ -1,6 +1,6 @@
 """
-    tests.tests_github
-    ~~~~~~~~~~~~~~~~~~
+tests.tests_github
+~~~~~~~~~~~~~~~~~~
 
 """
 
