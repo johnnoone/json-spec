@@ -73,9 +73,12 @@ class DocumentPointer:
         return iter([self.document, self.pointer])
 
     def __eq__(self, other):
-        if isinstance(other, str):
-            return other == self.__str__()
-        return super(Pointer, self).__eq__(other)
+        if isinstance(other, (str, DocumentPointer)):
+            return str(other) == self.__str__()
+        return NotImplemented
+
+    def __hash__(self):
+        return hash(self.__str__())
 
     def __str__(self):
         return "{}#{}".format(self.document, self.pointer)
@@ -142,9 +145,12 @@ class Pointer:
         return iter(self.tokens)
 
     def __eq__(self, other):
-        if isinstance(other, str):
-            return other == self.__str__()
-        return super(Pointer, self).__eq__(other)
+        if isinstance(other, (str, Pointer)):
+            return str(other) == self.__str__()
+        return NotImplemented
+
+    def __hash__(self):
+        return hash(self.__str__())
 
     def __str__(self):
         output = ""
