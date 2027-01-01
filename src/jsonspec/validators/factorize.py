@@ -102,6 +102,8 @@ class Factory:
         self.formats = formats
 
     def __call__(self, schema, pointer, spec=None, index=None, scope=None):
+        if not isinstance(schema, Mapping):
+            raise CompilationError("a schema is an object", schema)
         try:
             spec = schema.get("$schema", spec or self.spec)
             compiler = self.compilers[spec]
@@ -117,6 +119,8 @@ class Factory:
         return self.compile(compiler, schema, pointer, context, scope)
 
     def local(self, schema, pointer, registry, spec=None, scope=None):
+        if not isinstance(schema, Mapping):
+            raise CompilationError("a schema is an object", schema)
         try:
             spec = schema.get("$schema", spec or self.spec)
             compiler = self.compilers[spec]

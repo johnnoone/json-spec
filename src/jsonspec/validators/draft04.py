@@ -7,6 +7,7 @@ Implements JSON Schema draft04.
 
 import logging
 import re
+from collections.abc import Mapping
 from copy import deepcopy
 from decimal import Decimal
 from fractions import Fraction
@@ -42,6 +43,8 @@ def compile(schema, pointer, context, scope=None):
     .. _`JSON Schema`: http://json-schema.org
     """
 
+    if not isinstance(schema, Mapping):
+        raise CompilationError("a schema is an object", schema)
     schm = deepcopy(schema)
 
     scope = scope or str(pointer)
