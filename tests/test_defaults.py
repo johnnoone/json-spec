@@ -89,3 +89,20 @@ def test_nested_defaults_merge():
 )
 def test_defaults_inside_array_items_are_kept(schema, data, expected):
     assert load(schema).validate(data) == expected
+
+
+def test_the_main_schema_default_wins_over_a_combinator_default():
+    schema = {
+        "properties": {"a": {"default": 1}},
+        "allOf": [{"properties": {"a": {"default": 2}}}],
+    }
+    assert load(schema).validate({}) == {"a": 1}
+
+
+def test_a_combinator_default_is_not_filled_with_the_main_schema_defaults():
+    # a known limit: merged after validation, it is taken as it is
+    schema = {
+        "properties": {"a": {"properties": {"b": {"default": 1}}}},
+        "allOf": [{"properties": {"a": {"default": {}}}}],
+    }
+    assert load(schema).validate({}) == {"a": {}}
