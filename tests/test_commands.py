@@ -5,6 +5,8 @@
 """
 
 import json
+import os
+import sys
 from subprocess import PIPE, Popen
 
 import pytest
@@ -62,7 +64,10 @@ scenarii = [
 @pytest.mark.parametrize("cmd, success", scenarii)
 def test_cli(cmd, success):
     with move_cwd():
-        proc = Popen(cmd, stderr=PIPE, stdout=PIPE, shell=True)
+        # the `json` script lives next to the interpreter running the tests
+        path = os.pathsep.join([os.path.dirname(sys.executable), os.environ["PATH"]])
+        env = {**os.environ, "PATH": path}
+        proc = Popen(cmd, stderr=PIPE, stdout=PIPE, shell=True, env=env)
         stdout, stderr = proc.communicate()
         ret = proc.returncode
 

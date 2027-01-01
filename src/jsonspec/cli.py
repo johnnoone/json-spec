@@ -63,10 +63,15 @@ def JSONStruct(string):
     return driver.loads(string)
 
 
-class JSONFile(argparse.FileType):
-    def __call__(self, string):
-        file = super(JSONFile, self).__call__(string)
-        return driver.load(file)
+def JSONFile(string):
+    """Load the json document at path ``string`` (``-`` reads stdin)."""
+    if string == "-":
+        return driver.load(sys.stdin)
+    try:
+        with open(string, encoding="utf-8") as file:
+            return driver.load(file)
+    except OSError as error:
+        raise argparse.ArgumentTypeError(f"can't open '{string}': {error}") from error
 
 
 def document_arguments(parser):
@@ -80,7 +85,7 @@ def document_arguments(parser):
     )
     group.add_argument(
         "--document-file",
-        type=JSONFile("r"),
+        type=JSONFile,
         help="json filename",
         dest="document_file",
         metavar="<doc>",
@@ -98,7 +103,7 @@ def schema_arguments(parser):
     )
     group.add_argument(
         "--schema-file",
-        type=JSONFile("r"),
+        type=JSONFile,
         help="json filename",
         dest="schema_file",
         metavar="<schema>",
@@ -116,7 +121,7 @@ def fragment_arguments(parser):
     )
     group.add_argument(
         "--fragment-file",
-        type=JSONFile("r"),
+        type=JSONFile,
         help="json filename",
         dest="fragment_file",
         metavar="<fragment>",

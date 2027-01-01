@@ -24,6 +24,10 @@ here = os.path.dirname(os.path.abspath(__file__))
 
 def contents(*paths):
     fullpath = os.path.join(here, "suite", *paths)
+    if not os.path.isdir(fullpath):
+        raise RuntimeError(
+            f"{fullpath} is missing: run `git submodule update --init`"
+        )
     d = len(fullpath)
     for filepath in Path(fullpath).glob("**/*.json"):
         with filepath.open("r", encoding="utf-8") as file:
@@ -54,7 +58,7 @@ def scenarios(draft):
                 )
 
 
-@pytest.mark.parametrize("schema, description, data, valid, src", scenarios("draft3"))
+@pytest.mark.parametrize("schema, description, data, valid, src", list(scenarios("draft3")))
 def test_common(schema, description, data, valid, src):
     try:
         load(
