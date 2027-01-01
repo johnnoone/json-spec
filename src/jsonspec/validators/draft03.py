@@ -11,10 +11,9 @@ from copy import deepcopy
 from decimal import Decimal
 from urllib.parse import urljoin
 
-from jsonspec import driver as json
 from jsonspec.validators.exceptions import ValidationError
 from jsonspec.validators.pointer_util import pointer_join
-from jsonspec.validators.util import uncamel
+from jsonspec.validators.util import json_key, uncamel
 
 from .bases import ReferenceValidator, Validator
 from .exceptions import CompilationError
@@ -393,7 +392,8 @@ class Draft03Validator(Validator):
 
     def validate_enum(self, obj, pointer=None):
         if "enum" in self.attrs:
-            if obj not in self.attrs["enum"]:
+            key = json_key(obj)
+            if not any(key == json_key(value) for value in self.attrs["enum"]):
                 self.fail("Forbidden value", obj, pointer)
         return obj
 
@@ -606,7 +606,7 @@ class Draft03Validator(Validator):
 
     def validate_unique_items(self, obj, pointer=None):
         if self.attrs.get("unique_items"):
-            if len(obj) > len(set(json.dumps(element) for element in obj)):
+            if len(obj) > len({json_key(element) for element in obj}):
                 self.fail("Elements must be unique", obj, pointer)
         return obj
 

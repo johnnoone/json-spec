@@ -25,8 +25,6 @@ SPECS = {
 # Cases jsonspec does not pass yet, by (draft, file, group, test).
 # The marks are strict: a case that starts passing fails the run until it
 # leaves this table.
-ENUM = "enum compares booleans and numbers as Python does"
-UNIQUE = "uniqueItems tells objects apart by key order"
 MULTIPLE_OF = "multipleOf crashes when the quotient overflows"
 PERCENT = "$ref fragments are not percent-decoded"
 IDS = "ids inside a schema are not indexed"
@@ -139,13 +137,6 @@ KNOWN_FAILURES = {
     ('draft4', 'refRemote.json', 'base URI change - change folder in subschema', 'string is invalid'): IDS,
     ('draft4', 'refRemote.json', 'Location-independent identifier in remote ref', 'integer is valid'): IDS,
     ('draft4', 'refRemote.json', 'Location-independent identifier in remote ref', 'string is invalid'): IDS,
-    # enum compares booleans and numbers as Python does
-    ('draft4', 'enum.json', 'enum with false does not match 0', 'integer zero is invalid'): ENUM,
-    ('draft4', 'enum.json', 'enum with false does not match 0', 'float zero is invalid'): ENUM,
-    ('draft4', 'enum.json', 'enum with true does not match 1', 'integer one is invalid'): ENUM,
-    ('draft4', 'enum.json', 'enum with true does not match 1', 'float one is invalid'): ENUM,
-    ('draft4', 'enum.json', 'enum with 0 does not match false', 'false is invalid'): ENUM,
-    ('draft4', 'enum.json', 'enum with 1 does not match true', 'true is invalid'): ENUM,
     # multipleOf crashes when the quotient overflows
     ('draft4', 'multipleOf.json', 'float division = inf', 'invalid, but naive implementations may raise an overflow error'): MULTIPLE_OF,
     # multipleOf does not handle float overflow
@@ -158,9 +149,6 @@ KNOWN_FAILURES = {
     ('draft4', 'optional/format/uri.json', 'validation of URIs', 'an invalid URI with spaces'): FORMAT_URI,
     ('draft4', 'optional/format/uri.json', 'validation of URIs', 'an invalid URI with spaces and missing scheme'): FORMAT_URI,
     ('draft4', 'optional/format/uri.json', 'validation of URIs', 'an invalid URI with comma in scheme'): FORMAT_URI,
-    # uniqueItems tells objects apart by key order
-    ('draft4', 'uniqueItems.json', 'uniqueItems validation', 'property order of array of objects is ignored'): UNIQUE,
-    ('draft4', 'uniqueItems.json', 'uniqueItems validation', 'objects are non-unique despite key order'): UNIQUE,
 }
 # fmt: on
 

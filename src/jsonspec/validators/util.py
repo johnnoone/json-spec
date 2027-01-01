@@ -8,6 +8,7 @@ import ipaddress
 import logging
 import re
 import time
+from collections.abc import Mapping, Sequence
 from copy import deepcopy
 from datetime import date, datetime, timedelta, tzinfo
 from decimal import Decimal
@@ -169,6 +170,28 @@ CSS_COLORS = set(
         "yellowgreen",
     ]
 )
+
+
+def json_key(obj):
+    """A hashable key under which equal JSON values, and only those, meet.
+
+    Unlike Python, JSON tells ``true`` from ``1`` and ``false`` from ``0``,
+    holds ``1`` and ``1.0`` equal, and ignores the order of object members.
+    """
+    if isinstance(obj, bool) or obj is None or isinstance(obj, str):
+        return (type(obj).__name__, obj)
+    if isinstance(obj, (int, float, Decimal)):
+        if obj == obj and obj not in (float("inf"), float("-inf")) and obj == int(obj):
+            obj = int(obj)
+        return ("number", obj)
+    if isinstance(obj, Mapping):
+        return (
+            "object",
+            frozenset((key, json_key(value)) for key, value in obj.items()),
+        )
+    if isinstance(obj, Sequence):
+        return ("array", tuple(json_key(element) for element in obj))
+    return (type(obj).__name__, obj)
 
 
 def uncamel(name):
