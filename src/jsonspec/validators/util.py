@@ -12,7 +12,7 @@ from collections.abc import Mapping, MutableMapping, MutableSequence, Sequence
 from copy import deepcopy
 from datetime import date, datetime, timedelta, tzinfo
 from decimal import Decimal
-from urllib.parse import unquote, urljoin, urlparse
+from urllib.parse import urljoin, urlparse
 
 from .ecma import ecma_regex
 from .exceptions import ValidationError
@@ -190,13 +190,12 @@ CSS_COLORS = set(
 
 
 def ref_uri(scope, ref):
-    """Resolve ``ref`` against ``scope``, with its fragment percent-decoded.
+    """Resolve ``ref`` against ``scope``.
 
-    A $ref is a URI, so the JSON pointer in its fragment is percent-encoded
-    (RFC 6901, section 6); jsonspec pointers hold the decoded form.
+    The JSON pointer in its fragment stays percent-encoded (RFC 6901,
+    section 6): DocumentPointer decodes it.
     """
-    document, sep, fragment = urljoin(scope, ref).partition("#")
-    return document + sep + unquote(fragment)
+    return urljoin(scope, ref)
 
 
 def json_key(obj):

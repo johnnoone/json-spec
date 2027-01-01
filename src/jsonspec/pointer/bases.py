@@ -10,6 +10,7 @@ import logging
 import re
 from abc import ABCMeta, abstractmethod
 from collections.abc import Mapping, Sequence
+from urllib.parse import quote, unquote
 
 from .exceptions import (
     ExtractError,
@@ -24,6 +25,8 @@ from .exceptions import (
 
 logger = logging.getLogger(__name__)
 
+#: RFC 3986 fragment characters kept as they are (besides ALPHA / DIGIT / "-._~")
+FRAGMENT_SAFE = "/!$&'()*+,;=:@?"
 #: RFC 6901, section 3: escaped = "~" ( "0" / "1" )
 INVALID_ESCAPE = re.compile("~(?![01])")
 #: RFC 6901, section 4: array-index = %x30 / ( %x31-39 *(%x30-39) )
@@ -31,7 +34,10 @@ ARRAY_INDEX = re.compile("0|[1-9][0-9]*")
 
 
 class DocumentPointer:
-    """Defines a document pointer
+    """Defines a document pointer: a URI whose fragment is a JSON pointer.
+
+    The fragment is percent-encoded (RFC 6901, section 6): ``#/c%25d``
+    points at member ``c%d``.
 
     :ivar document: document name
     :ivar pointer: pointer
@@ -48,6 +54,7 @@ class DocumentPointer:
             document, path = pointer, ""
         else:
             document, path = pointer.split("#", 1)
+            path = unquote(path)
         self.document = document
         self.pointer = Pointer(path)
 
@@ -87,7 +94,9 @@ class DocumentPointer:
         return hash(self.__str__())
 
     def __str__(self):
-        return "{}#{}".format(self.document, self.pointer)
+        return "{}#{}".format(
+            self.document, quote(str(self.pointer), safe=FRAGMENT_SAFE)
+        )
 
     def __repr__(self):
         return "<DocumentPointer({})".format(self)
