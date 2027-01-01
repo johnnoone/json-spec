@@ -8,7 +8,7 @@ Implements JSON Schema draft03.
 import logging
 import re
 from collections.abc import Mapping
-from copy import deepcopy
+from copy import copy, deepcopy
 from decimal import Decimal
 from fractions import Fraction
 from math import isfinite
@@ -310,7 +310,7 @@ class Draft03Validator(Validator):
 
         pointer = pointer or "#"
 
-        validator = deepcopy(self)
+        validator = copy(self)
         validator.errors = []
         validator.fail_fast = False
 
