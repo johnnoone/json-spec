@@ -29,6 +29,10 @@ except ImportError:
         return string
 
 
+#: an option left out, where None is the JSON value null
+ABSENT = object()
+
+
 def disable_logging(func):
     """
     Temporary disable logging.
@@ -87,6 +91,7 @@ def document_arguments(parser):
         type=JSONStruct,
         help="json structure",
         dest="document_json",
+        default=ABSENT,
         metavar="<doc>",
     )
     group.add_argument(
@@ -94,6 +99,7 @@ def document_arguments(parser):
         type=JSONFile,
         help="json filename",
         dest="document_file",
+        default=ABSENT,
         metavar="<doc>",
     )
 
@@ -105,12 +111,14 @@ def schema_arguments(parser):
         type=JSONStruct,
         help="json structure",
         dest="schema_json",
+        default=ABSENT,
         metavar="<schema>",
     )
     group.add_argument(
         "--schema-file",
         help="json filename",
         dest="schema_file",
+        default=ABSENT,
         metavar="<schema>",
     )
 
@@ -122,6 +130,7 @@ def fragment_arguments(parser):
         type=JSONStruct,
         help="json structure",
         dest="fragment_json",
+        default=ABSENT,
         metavar="<fragment>",
     )
     group.add_argument(
@@ -129,6 +138,7 @@ def fragment_arguments(parser):
         type=JSONFile,
         help="json filename",
         dest="fragment_file",
+        default=ABSENT,
         metavar="<fragment>",
     )
 
@@ -155,9 +165,9 @@ def target_arguments(parser):
 
 def parse_document(args):
     document = None
-    if args.document_json is not None:
+    if args.document_json is not ABSENT:
         document = args.document_json
-    elif args.document_file is not None:
+    elif args.document_file is not ABSENT:
         document = args.document_file
     else:
         mode = os.fstat(0).st_mode
@@ -172,9 +182,11 @@ def parse_document(args):
     return args
 
 
-def either(first, second):
-    """The value given: JSON values such as 0 or {} are falsy."""
-    return second if first is None else first
+def either(first, second, default=None):
+    """The value given: JSON values such as 0, {} or null are falsy."""
+    if first is not ABSENT:
+        return first
+    return default if second is ABSENT else second
 
 
 def json_pointer(pointer):
@@ -194,8 +206,8 @@ def parse_pointer(args):
 
 
 def parse_schema(args):
-    schema, uri = args.schema_json, None
-    if args.schema_file is not None:
+    schema, uri = either(args.schema_json, ABSENT), None
+    if args.schema_file is not ABSENT:
         schema = JSONFile(args.schema_file)
         if args.schema_file != "-":
             # its relative $ref are relative to the file

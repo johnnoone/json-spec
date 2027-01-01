@@ -111,3 +111,37 @@ def test_validate_follows_relative_refs_from_the_schema_file(tmp_path, monkeypat
     )
     with pytest.raises(Exception, match="does not validate"):
         run(cli.ValidateCommand, "--schema-file", schema, "--document-json", "0")
+
+
+@pytest.mark.parametrize(
+    "argv, expected",
+    [
+        (["extract", "#", "--document-json", "null"], None),
+        (
+            ["add", "#/a", "--fragment-json", "null", "--document-json", "{}"],
+            {"a": None},
+        ),
+        (
+            [
+                "validate",
+                "--schema-json",
+                '{"type": "null"}',
+                "--document-json",
+                "null",
+            ],
+            None,
+        ),
+    ],
+)
+def test_null_is_a_value_not_an_absence(argv, expected):
+    import subprocess
+    import sys
+
+    out = subprocess.run(
+        [sys.executable, "-m", "jsonspec.cli", *argv],
+        input='{"piped": true}',
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    assert json.loads(out) == expected
