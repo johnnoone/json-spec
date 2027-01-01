@@ -77,7 +77,9 @@ class SchemaIndex(MutableMapping):
         if not isinstance(schema, Mapping):
             return
         # a $ref stands for its target: an id beside it names nothing
-        if "$ref" not in schema and isinstance(schema.get("id"), str):
+        if not isinstance(schema.get("$ref"), str) and isinstance(
+            schema.get("id"), str
+        ):
             base = urljoin(base, schema["id"])
             document, fragment = split_uri(base)
             if not fragment:

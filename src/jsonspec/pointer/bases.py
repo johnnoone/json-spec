@@ -248,7 +248,7 @@ class ChildToken(PointerToken):
         """
         try:
             if isinstance(obj, Mapping):
-                if not bypass_ref and "$ref" in obj:
+                if not bypass_ref and isinstance(obj.get("$ref"), str):
                     raise RefError(obj, "presence of a $ref member")
                 obj = self.extract_mapping(obj)
             elif isinstance(obj, Sequence) and not isinstance(obj, str):
@@ -259,7 +259,7 @@ class ChildToken(PointerToken):
                 )
 
             if isinstance(obj, Mapping):
-                if not bypass_ref and "$ref" in obj:
+                if not bypass_ref and isinstance(obj.get("$ref"), str):
                     raise RefError(obj, "presence of a $ref member")
             return obj
         except ExtractError:

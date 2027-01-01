@@ -10,8 +10,9 @@ from collections.abc import Mapping, MutableMapping
 
 
 def ref(obj):
-    """Extracts $ref of object."""
+    """Extracts $ref of object: a reference is a string."""
     try:
-        return obj["$ref"]
+        reference = obj["$ref"]
     except (KeyError, TypeError):
         return None
+    return reference if isinstance(reference, str) else None
