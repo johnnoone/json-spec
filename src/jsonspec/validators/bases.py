@@ -10,6 +10,7 @@ from abc import ABCMeta, abstractmethod
 from jsonspec.pointer import DocumentPointer
 
 from .exceptions import ValidationError
+from .scopes import is_plain_name, split_uri
 
 __all__ = ["ValidationError", "Validator", "ReferenceValidator"]
 
@@ -73,7 +74,9 @@ class ReferenceValidator(Validator):
 
     def __init__(self, pointer, context):
         super(ReferenceValidator, self).__init__()
-        self.pointer = DocumentPointer(pointer)
+        _, fragment = split_uri(pointer)
+        # a plain name (#foo) is no JSON pointer
+        self.pointer = pointer if is_plain_name(fragment) else DocumentPointer(pointer)
         self.context = context
         self.uri = str(self.pointer)
 

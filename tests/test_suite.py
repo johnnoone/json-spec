@@ -25,7 +25,6 @@ SPECS = {
 # Cases jsonspec does not pass yet, by (draft, file, group, test).
 # The marks are strict: a case that starts passing fails the run until it
 # leaves this table.
-IDS = "ids inside a schema are not indexed"
 FORMAT_DATE_TIME = "date-time format rejects valid RFC 3339 and accepts invalid"
 FORMAT_DATE = "date format accepts non-padded dates"
 FORMAT_EMAIL = "email format accepts misplaced dots"
@@ -94,31 +93,6 @@ KNOWN_FAILURES = {
     ('draft4', 'optional/format/email.json', 'validation of e-mail addresses', 'dot before local part is not valid'): FORMAT_EMAIL,
     ('draft4', 'optional/format/email.json', 'validation of e-mail addresses', 'dot after local part is not valid'): FORMAT_EMAIL,
     ('draft4', 'optional/format/email.json', 'validation of e-mail addresses', 'two subsequent dots inside local part are not valid'): FORMAT_EMAIL,
-    # ids inside a schema are not indexed
-    ('draft3', 'ref.json', '$ref prevents a sibling id from changing the base uri', '$ref resolves to /definitions/base_foo, data does not validate'): IDS,
-    ('draft3', 'ref.json', '$ref prevents a sibling id from changing the base uri', '$ref resolves to /definitions/base_foo, data validates'): IDS,
-    ('draft4', 'id.json', 'id inside an enum is not a real identifier', 'match $ref to id'): IDS,
-    ('draft4', 'id.json', 'id inside an enum is not a real identifier', 'no match on enum or $ref to id'): IDS,
-    ('draft4', 'ref.json', '$ref prevents a sibling id from changing the base uri', '$ref resolves to /definitions/base_foo, data does not validate'): IDS,
-    ('draft4', 'ref.json', '$ref prevents a sibling id from changing the base uri', '$ref resolves to /definitions/base_foo, data validates'): IDS,
-    ('draft4', 'ref.json', 'Recursive references between schemas', 'valid tree'): IDS,
-    ('draft4', 'ref.json', 'Recursive references between schemas', 'invalid tree'): IDS,
-    ('draft4', 'ref.json', 'Location-independent identifier', 'match'): IDS,
-    ('draft4', 'ref.json', 'Location-independent identifier', 'mismatch'): IDS,
-    ('draft4', 'ref.json', 'Location-independent identifier with base URI change in subschema', 'match'): IDS,
-    ('draft4', 'ref.json', 'Location-independent identifier with base URI change in subschema', 'mismatch'): IDS,
-    ('draft4', 'ref.json', 'id must be resolved against nearest parent, not just immediate parent', 'number is valid'): IDS,
-    ('draft4', 'ref.json', 'id must be resolved against nearest parent, not just immediate parent', 'non-number is invalid'): IDS,
-    ('draft4', 'ref.json', 'id with file URI still resolves pointers - *nix', 'number is valid'): IDS,
-    ('draft4', 'ref.json', 'id with file URI still resolves pointers - *nix', 'non-number is invalid'): IDS,
-    ('draft4', 'ref.json', 'id with file URI still resolves pointers - windows', 'number is valid'): IDS,
-    ('draft4', 'ref.json', 'id with file URI still resolves pointers - windows', 'non-number is invalid'): IDS,
-    ('draft4', 'refRemote.json', 'base URI change - change folder', 'number is valid'): IDS,
-    ('draft4', 'refRemote.json', 'base URI change - change folder', 'string is invalid'): IDS,
-    ('draft4', 'refRemote.json', 'base URI change - change folder in subschema', 'number is valid'): IDS,
-    ('draft4', 'refRemote.json', 'base URI change - change folder in subschema', 'string is invalid'): IDS,
-    ('draft4', 'refRemote.json', 'Location-independent identifier in remote ref', 'integer is valid'): IDS,
-    ('draft4', 'refRemote.json', 'Location-independent identifier in remote ref', 'string is invalid'): IDS,
     # hostname format rejects labels ending with a digit
     ('draft4', 'optional/format/hostname.json', 'validation of host names', 'single label ending with digit'): FORMAT_HOSTNAME,
     # ipv6 format accepts a zone id

@@ -1,0 +1,125 @@
+"""
+tests.test_ids
+~~~~~~~~~~~~~~
+
+A schema's ids, at its root or inside it, name the subschemas they sit in.
+"""
+
+import pytest
+
+from jsonspec.validators import ValidationError, load
+
+SPECS = [
+    "http://json-schema.org/draft-03/schema#",
+    "http://json-schema.org/draft-04/schema#",
+]
+
+
+def check(validator, valid, invalid):
+    assert validator.validate(valid) == valid
+    with pytest.raises(ValidationError):
+        validator.validate(invalid)
+
+
+@pytest.mark.parametrize("spec", SPECS)
+def test_root_id_with_local_ref(spec):
+    schema = {
+        "id": "http://example.com/root.json",
+        "definitions": {"foo": {"type": "integer"}},
+        "properties": {"foo": {"$ref": "#/definitions/foo"}},
+    }
+    check(load(schema, spec=spec), {"foo": 1}, {"foo": "one"})
+
+
+@pytest.mark.parametrize("spec", SPECS)
+def test_ref_to_embedded_id(spec):
+    schema = {
+        "id": "http://example.com/root.json",
+        "definitions": {"foo": {"id": "foo.json", "type": "integer"}},
+        "properties": {"foo": {"$ref": "http://example.com/foo.json"}},
+    }
+    check(load(schema, spec=spec), {"foo": 1}, {"foo": "one"})
+
+
+@pytest.mark.parametrize("spec", SPECS)
+def test_plain_name_fragment(spec):
+    schema = {
+        "definitions": {"foo": {"id": "#foo", "type": "integer"}},
+        "properties": {"foo": {"$ref": "#foo"}},
+    }
+    check(load(schema, spec=spec), {"foo": 1}, {"foo": "one"})
+
+
+@pytest.mark.parametrize("spec", SPECS)
+def test_plain_name_fragment_in_remote_document(spec):
+    provider = {
+        "http://example.com/remote.json": {
+            "definitions": {
+                "refToInteger": {"$ref": "#foo"},
+                "A": {"id": "#foo", "type": "integer"},
+            }
+        }
+    }
+    schema = {"$ref": "http://example.com/remote.json#/definitions/refToInteger"}
+    check(load(schema, spec=spec, provider=provider), 1, "one")
+
+
+@pytest.mark.parametrize("spec", SPECS)
+def test_recursive_refs_between_embedded_ids(spec):
+    schema = {
+        "id": "http://example.com/tree",
+        "type": "object",
+        "properties": {"nodes": {"type": "array", "items": {"$ref": "node"}}},
+        "definitions": {
+            "node": {
+                "id": "http://example.com/node",
+                "type": "object",
+                "properties": {
+                    "value": {"type": "number"},
+                    "subtree": {"$ref": "tree"},
+                },
+            }
+        },
+    }
+    valid = {"nodes": [{"value": 1, "subtree": {"nodes": [{"value": 1.1}]}}]}
+    invalid = {"nodes": [{"value": 1, "subtree": {"nodes": [{"value": "x"}]}}]}
+    check(load(schema, spec=spec), valid, invalid)
+
+
+@pytest.mark.parametrize("spec", SPECS)
+def test_ref_ignores_a_sibling_id(spec):
+    schema = {
+        "id": "http://example.com/base/",
+        "definitions": {
+            "foo": {"id": "http://example.com/foo.json", "type": "string"},
+            "base_foo": {"id": "foo.json", "type": "integer"},
+        },
+        "properties": {
+            "value": {"id": "http://example.com/", "$ref": "foo.json"},
+        },
+    }
+    check(load(schema, spec=spec), {"value": 1}, {"value": "one"})
+
+
+def test_id_inside_enum_names_nothing():
+    schema = {
+        "definitions": {
+            "in_enum": {"enum": [{"id": "http://example.com/x.json", "type": "null"}]},
+            "real": {"id": "http://example.com/x.json", "type": "string"},
+        },
+        "properties": {"value": {"$ref": "http://example.com/x.json"}},
+    }
+    check(load(schema), {"value": "one"}, {"value": None})
+
+
+def test_ids_do_not_leak_into_the_provider():
+    provider = {}
+    first = {"definitions": {"a": {"id": "http://example.com/a", "type": "integer"}}}
+    second = {
+        "definitions": {"a": {"id": "http://example.com/a", "type": "string"}},
+        "properties": {"value": {"$ref": "http://example.com/a"}},
+    }
+    load(first, provider=provider).validate({})
+    load(second, uri="http://example.com/second.json", provider=provider)
+    assert provider == {}
+    check(load(second, provider=provider), {"value": "one"}, {"value": 1})

@@ -5,14 +5,18 @@ jsonspec.validators.factorize
 """
 
 import logging
+from collections.abc import Mapping
 from functools import partial
+from urllib.parse import urljoin
 
 from jsonspec.pointer import DocumentPointer
 from jsonspec.pointer.exceptions import ExtractError
 from jsonspec.reference import LocalRegistry
+from jsonspec.reference.util import ref
 
 from .exceptions import CompilationError
 from .formats import FormatRegistry
+from .scopes import SchemaIndex, is_plain_name, split_uri
 
 __all__ = ["Context", "Factory", "register"]
 
@@ -38,18 +42,46 @@ class Context:
         return self.factory(schema, pointer, self.spec)
 
     def resolve(self, pointer):
+        index = self.registry.provider
+        document, fragment = split_uri(pointer)
+        if is_plain_name(fragment):
+            # a name that an id gave to a subschema
+            try:
+                schema = index[str(pointer)]
+            except KeyError:
+                raise CompilationError("{!r} not registered".format(str(pointer)))
+            return self.factory(schema, str(pointer), self.spec, index=index)
         try:
             dp = DocumentPointer(pointer)
+            schema, scope = self.extract(dp)
             if dp.is_inner():
                 logger.debug("resolve inner %s", pointer)
                 return self.factory.local(
-                    self.registry.resolve(pointer), pointer, self.registry, self.spec
+                    schema, pointer, self.registry, self.spec, scope=scope
                 )
 
             logger.debug("resolve outside %s", pointer)
-            return self.factory(self.registry.resolve(pointer), pointer, self.spec)
+            return self.factory(schema, pointer, self.spec, index=index, scope=scope)
         except ExtractError as error:
             raise CompilationError({}, error)
+
+    def extract(self, dp):
+        """The schema ``dp`` points to, and its scope if an id changed it.
+
+        A $ref on the way is followed; a $ref at the end is left to the
+        compiler, which resolves it against the right base. The ids of the
+        schemas on the way set that base.
+        """
+        obj, fetcher = self.registry.prototype(dp)
+        base = scope = dp.document
+        for token in dp.pointer:
+            if isinstance(obj, Mapping) and isinstance(obj.get("id"), str):
+                base = urljoin(base, obj["id"])
+            obj = token.extract(obj, bypass_ref=True)
+            reference = ref(obj)
+            if reference and not token.last:
+                obj = fetcher.resolve(reference)
+        return obj, (None if base == scope else base)
 
 
 class Factory:
@@ -69,23 +101,22 @@ class Factory:
             formats = FormatRegistry(formats)
         self.formats = formats
 
-    def __call__(self, schema, pointer, spec=None):
+    def __call__(self, schema, pointer, spec=None, index=None, scope=None):
         try:
             spec = schema.get("$schema", spec or self.spec)
             compiler = self.compilers[spec]
         except KeyError:
             raise CompilationError("{!r} not registered".format(spec), schema)
 
-        registry = LocalRegistry(schema, self.provider)
-        local = DocumentPointer(pointer)
-
-        if local.document:
-            registry[local.document] = schema
-        local.document = "<local>"
+        if index is None:
+            # a new compilation: its ids stay out of the provider
+            index = SchemaIndex(self.provider)
+            index.index(schema, str(pointer))
+        registry = LocalRegistry(schema, index)
         context = Context(self, registry, spec, self.formats)
-        return compiler(schema, pointer, context)
+        return self.compile(compiler, schema, pointer, context, scope)
 
-    def local(self, schema, pointer, registry, spec=None):
+    def local(self, schema, pointer, registry, spec=None, scope=None):
         try:
             spec = schema.get("$schema", spec or self.spec)
             compiler = self.compilers[spec]
@@ -93,7 +124,14 @@ class Factory:
             raise CompilationError("{!r} not registered".format(spec))
 
         context = Context(self, registry, spec, self.formats)
-        return compiler(schema, pointer, context)
+        return self.compile(compiler, schema, pointer, context, scope)
+
+    @staticmethod
+    def compile(compiler, schema, pointer, context, scope=None):
+        if scope is None:
+            return compiler(schema, pointer, context)
+        # the ids around the schema moved its base away from its pointer
+        return compiler(schema, pointer, context, scope=scope)
 
     @classmethod
     def register(cls, spec, compiler):

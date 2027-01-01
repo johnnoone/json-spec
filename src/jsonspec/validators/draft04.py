@@ -44,10 +44,11 @@ def compile(schema, pointer, context, scope=None):
 
     schm = deepcopy(schema)
 
-    scope = urljoin(scope or str(pointer), schm.pop("id", None))
-
+    scope = scope or str(pointer)
     if "$ref" in schema:
+        # a $ref stands for its target: its siblings, id too, are ignored
         return ReferenceValidator(ref_uri(scope, schema["$ref"]), context)
+    scope = urljoin(scope, schm.pop("id", None))
 
     attrs = {}
 
