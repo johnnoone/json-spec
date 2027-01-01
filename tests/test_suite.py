@@ -11,6 +11,7 @@ The suite holds one set of test cases for every dialect; a case's
 """
 
 import json
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -27,26 +28,7 @@ SPECS = {
 # Cases jsonspec does not pass yet, as {(draft, file, case, test): reason}.
 # The marks are strict: a case listed here that starts passing fails the
 # run until it leaves the table.
-BIGNUM = "Python reads JSON numbers as floats: distinct decimals collapse"
-
-# fmt: off
-KNOWN_FAILURES = {
-    ('draft3', 'optional/bignum.json', 'float comparison with high precision (boolean)', 'below the exclusive maximum is valid'): BIGNUM,
-    ('draft4', 'optional/bignum.json', 'float comparison with high precision (boolean)', 'below the exclusive maximum is valid'): BIGNUM,
-    ('draft3', 'optional/bignum.json', 'float comparison with high precision on negative numbers (boolean)', 'above the exclusive minimum is valid'): BIGNUM,
-    ('draft4', 'optional/bignum.json', 'float comparison with high precision on negative numbers (boolean)', 'above the exclusive minimum is valid'): BIGNUM,
-    ('draft3', 'optional/bignum.json', 'enum comparison with high precision', 'a slightly smaller decimal is invalid'): BIGNUM,
-    ('draft3', 'optional/bignum.json', 'enum comparison with high precision', 'a slightly larger decimal is invalid'): BIGNUM,
-    ('draft4', 'optional/bignum.json', 'enum comparison with high precision', 'a slightly smaller decimal is invalid'): BIGNUM,
-    ('draft4', 'optional/bignum.json', 'enum comparison with high precision', 'a slightly larger decimal is invalid'): BIGNUM,
-    ('draft3', 'optional/bignum.json', 'uniqueItems comparison with high precision', 'distinct high-precision decimals are unique'): BIGNUM,
-    ('draft3', 'optional/bignum.json', 'uniqueItems comparison with high precision', 'arrays containing distinct decimals are unique'): BIGNUM,
-    ('draft3', 'optional/bignum.json', 'uniqueItems comparison with high precision', 'objects containing distinct decimals are unique'): BIGNUM,
-    ('draft4', 'optional/bignum.json', 'uniqueItems comparison with high precision', 'distinct high-precision decimals are unique'): BIGNUM,
-    ('draft4', 'optional/bignum.json', 'uniqueItems comparison with high precision', 'arrays containing distinct decimals are unique'): BIGNUM,
-    ('draft4', 'optional/bignum.json', 'uniqueItems comparison with high precision', 'objects containing distinct decimals are unique'): BIGNUM,
-}
-# fmt: on
+KNOWN_FAILURES = {}
 
 
 def compatible(compatibility, version):
@@ -73,7 +55,10 @@ def _files():
     for path in sorted(SUITE.glob("**/*.json")):
         name = path.relative_to(SUITE).as_posix()
         if not name.startswith("proposals/"):
-            yield name, json.loads(path.read_text())
+            # bignum is about decimals a float cannot hold: Python reads
+            # them exactly with parse_float=Decimal
+            parse_float = Decimal if name == "optional/bignum.json" else float
+            yield name, json.loads(path.read_text(), parse_float=parse_float)
 
 
 def cases():
