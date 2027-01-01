@@ -123,3 +123,11 @@ def test_ids_do_not_leak_into_the_provider():
     load(second, uri="http://example.com/second.json", provider=provider)
     assert provider == {}
     check(load(second, provider=provider), {"value": "one"}, {"value": 1})
+
+
+def test_a_plain_name_defined_beside_a_ref():
+    # the $ref object's own id is ignored, not the ids of the subschemas in it
+    schema = {"definitions": {"a": {"id": "#foo", "type": "integer"}}, "$ref": "#foo"}
+    assert load(schema).validate(1) == 1
+    with pytest.raises(ValidationError):
+        load(schema).validate("x")

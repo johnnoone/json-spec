@@ -74,10 +74,10 @@ class SchemaIndex(MutableMapping):
         self._walk(schema, uri)
 
     def _walk(self, schema, base):
-        if not isinstance(schema, Mapping) or "$ref" in schema:
-            # a $ref stands for its target: its siblings are ignored
+        if not isinstance(schema, Mapping):
             return
-        if isinstance(schema.get("id"), str):
+        # a $ref stands for its target: an id beside it names nothing
+        if "$ref" not in schema and isinstance(schema.get("id"), str):
             base = urljoin(base, schema["id"])
             document, fragment = split_uri(base)
             if not fragment:
