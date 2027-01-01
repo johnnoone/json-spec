@@ -7,7 +7,7 @@ JSON Patch operations as RFC 6902 defines them.
 
 import pytest
 
-from jsonspec.operations import Error, add, move
+from jsonspec.operations import Error, add, check, move
 
 
 @pytest.mark.parametrize("index", ["3", "5"])
@@ -35,3 +35,17 @@ def test_move_into_a_child_fails(dest, src):
 def test_move_to_itself_and_to_a_sibling():
     assert move({"a": {"b": 1}}, "/a", "/a") == {"a": {"b": 1}}
     assert move({"a": 1, "ab": 2}, "/abc", "/a") == {"ab": 2, "abc": 1}
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [(True, 1), (0, False), ([1], [True]), ({"a": 1}, {"a": True}), (1, "1")],
+)
+def test_check_compares_json_types(value, expected):
+    # RFC 6902, 4.6: the values are equal only if of the same JSON type
+    assert check({"a": value}, "/a", expected) is False
+
+
+def test_check_numbers_by_value():
+    assert check({"a": 1}, "/a", 1.0) is True
+    assert check({"a": {"x": [1, 2]}}, "/a", {"x": [1.0, 2]}) is True

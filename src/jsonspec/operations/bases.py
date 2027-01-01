@@ -10,6 +10,7 @@ from collections.abc import Mapping, MutableSequence
 from copy import deepcopy
 
 from jsonspec.pointer import ExtractError, LastElement, OutOfBounds, OutOfRange, Pointer
+from jsonspec.validators.util import json_key
 
 from .exceptions import Error, NonexistentTarget
 
@@ -42,7 +43,8 @@ class Target:
                     raise Error(*error.args)
                 logger.debug("check %s: %s", pointer, error)
                 return False
-        return obj == expected
+        # equal as JSON values: true is no 1, 1 is 1.0
+        return json_key(obj) == json_key(expected)
 
     def remove(self, pointer):
         """Remove element from sequence, member from mapping.
