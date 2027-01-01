@@ -126,7 +126,10 @@ def test_ipv6():
 
 def test_hostname():
     assert validate_hostname("example.com") == "example.com"
-    assert validate_hostname("example.com.") == "example.com."
+    # a trailing dot is DNS notation, not part of a host name
+    for name in ("example.com.", ".", "example..com"):
+        with pytest.raises(ValidationError):
+            validate_hostname(name)
     with pytest.raises(ValidationError):
         validate_hostname("com." * 70)
     with pytest.raises(ValidationError):

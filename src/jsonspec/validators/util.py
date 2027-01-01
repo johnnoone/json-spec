@@ -9,7 +9,6 @@ import logging
 import re
 import time
 from collections.abc import Mapping, MutableMapping, MutableSequence, Sequence
-from copy import deepcopy
 from datetime import date, datetime, timedelta, tzinfo
 from decimal import Decimal
 from urllib.parse import urlparse
@@ -410,11 +409,9 @@ def validate_email(obj):
 
 def validate_hostname(obj):
     try:
-        host = deepcopy(obj)
+        host = obj
         if not host or len(host) > 255:
             raise ValueError
-        if host[-1] == ".":
-            host = host[:-1]
         tokens = host.split(".")
         if not all(HOSTNAME_TOKENS.match(x) for x in tokens):
             raise ValueError
