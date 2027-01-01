@@ -1,0 +1,22 @@
+"""
+tests.test_patch_rfc
+~~~~~~~~~~~~~~~~~~~~
+
+JSON Patch operations as RFC 6902 defines them.
+"""
+
+import pytest
+
+from jsonspec.operations import Error, add
+
+
+@pytest.mark.parametrize("index", ["3", "5"])
+def test_add_past_the_end_of_an_array_fails(index):
+    # RFC 6902, 4.1: the index MUST NOT be greater than the number of elements
+    with pytest.raises(Error):
+        add({"foo": [1, 2]}, "/foo/" + index, 9)
+
+
+def test_add_at_the_end_of_an_array():
+    assert add({"foo": [1, 2]}, "/foo/2", 9) == {"foo": [1, 2, 9]}
+    assert add({"foo": [1, 2]}, "/foo/-", 9) == {"foo": [1, 2, 9]}

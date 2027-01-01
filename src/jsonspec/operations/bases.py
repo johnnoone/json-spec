@@ -118,6 +118,10 @@ class Target:
             if isinstance(error, OutOfBounds):
                 error.obj[str(token)] = value
             elif isinstance(error, OutOfRange):
+                if int(token) > len(error.obj):
+                    raise Error(
+                        "index {} is past the end of the array".format(token)
+                    ) from error
                 error.obj.insert(int(token), value)
             elif isinstance(error, LastElement):
                 error.obj.append(value)
