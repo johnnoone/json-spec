@@ -1,6 +1,6 @@
 """
-    tests
-    ~~~~~
+tests
+~~~~~
 """
 
 __all__ = ["fixture", "fixture_dir", "TestCase", "MyMappingType", "MySequenceType"]

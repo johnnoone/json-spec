@@ -1,6 +1,6 @@
 """
-    jsonspec.reference.util
-    ~~~~~~~~~~~~~~~~~~~~~~~
+jsonspec.reference.util
+~~~~~~~~~~~~~~~~~~~~~~~
 
 """
 

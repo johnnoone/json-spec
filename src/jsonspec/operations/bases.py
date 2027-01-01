@@ -1,8 +1,7 @@
 """
-    jsonspec.operations.bases
-    ~~~~~~~~~~~~~~~~~~~~~~~~~
+jsonspec.operations.bases
+~~~~~~~~~~~~~~~~~~~~~~~~~
 """
-
 
 __all__ = ["Target"]
 

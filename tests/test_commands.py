@@ -1,6 +1,6 @@
 """
-    tests.tests_cli
-    ~~~~~~~~~~~~~~~
+tests.tests_cli
+~~~~~~~~~~~~~~~
 
 """
 

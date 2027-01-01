@@ -1,6 +1,6 @@
 """
-    jsonspec.validators.bases
-    ~~~~~~~~~~~~~~~~~~~~~~~~~
+jsonspec.validators.bases
+~~~~~~~~~~~~~~~~~~~~~~~~~
 
 """
 

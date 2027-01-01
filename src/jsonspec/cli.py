@@ -1,6 +1,6 @@
 """
-    jsonspec.cli
-    ~~~~~~~~~~~~
+jsonspec.cli
+~~~~~~~~~~~~
 
 """
 
@@ -525,17 +525,13 @@ def get_parser():
     for name, command_class in sorted(cmds):
         description, help, epilog = None, None, None
         if command_class.__doc__:
-            description, _, epilog = command_class.__doc__.lstrip().partition(
-                "\n\n"
-            )  # noqa
+            description, _, epilog = command_class.__doc__.lstrip().partition("\n\n")  # noqa
 
             if description:
                 description = description.replace("\n", " ")
 
             if epilog:
-                epilog = (
-                    dedent(epilog).replace("    ", "  ").replace("::\n\n", ":\n")
-                )  # noqa
+                epilog = dedent(epilog).replace("    ", "  ").replace("::\n\n", ":\n")  # noqa
         description = command_class.description or description
         epilog = command_class.epilog or epilog
         help = command_class.help or description

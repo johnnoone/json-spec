@@ -1,9 +1,8 @@
 """
-    tests.tests_errors
-    ~~~~~~~~~~~~~~~~~~
+tests.tests_errors
+~~~~~~~~~~~~~~~~~~
 
 """
-
 
 from jsonspec.validators import load
 from jsonspec.validators.exceptions import ValidationError

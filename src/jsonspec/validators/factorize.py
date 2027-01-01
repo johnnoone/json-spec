@@ -1,6 +1,6 @@
 """
-    jsonspec.validators.factorize
-    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+jsonspec.validators.factorize
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 """
 

@@ -1,6 +1,6 @@
 """
-    jsonspec.pointer.exceptions
-    ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+jsonspec.pointer.exceptions
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 """
 

@@ -1,6 +1,6 @@
 """
-    jsonspec.operations
-    ~~~~~~~~~~~~~~~~~~~
+jsonspec.operations
+~~~~~~~~~~~~~~~~~~~
 """
 
 __all__ = [

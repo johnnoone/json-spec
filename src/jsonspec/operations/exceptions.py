@@ -1,6 +1,6 @@
 """
-    jsonspec.operations.exceptions
-    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+jsonspec.operations.exceptions
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 """
 
 __all__ = ["Error", "NonexistentTarget"]

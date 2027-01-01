@@ -1,6 +1,6 @@
 """
-    jsonspec.pointer.stages
-    ~~~~~~~~~~~~~~~~~~~~~~~
+jsonspec.pointer.stages
+~~~~~~~~~~~~~~~~~~~~~~~
 
 """
 

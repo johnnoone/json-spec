@@ -1,8 +1,8 @@
 """
-    jsonspec.validators.draft03
-    ~~~~~~~~~~~~~~~~~~~~~~~~~~~
+jsonspec.validators.draft03
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-    Implements JSON Schema draft03.
+Implements JSON Schema draft03.
 """
 
 import logging
@@ -102,9 +102,7 @@ def compile(schema, pointer, context, scope=None):
                         "disallow must be an object or string", schema
                     )  # noqa
         elif not isinstance(attrs["disallow"], str):
-            raise CompilationError(
-                "disallow must be an array or string", schema
-            )  # noqa
+            raise CompilationError("disallow must be an array or string", schema)  # noqa
 
     if "divisibleBy" in schm:
         attrs["divisible_by"] = schm.pop("divisibleBy")
@@ -196,9 +194,7 @@ def compile(schema, pointer, context, scope=None):
     if "patternProperties" in schm:
         attrs["pattern_properties"] = schm.pop("patternProperties")
         if not isinstance(attrs["pattern_properties"], dict):
-            raise CompilationError(
-                "patternProperties must be an object", schema
-            )  # noqa
+            raise CompilationError("patternProperties must be an object", schema)  # noqa
         for name, value in attrs["pattern_properties"].items():
             subpointer = pointer_join(pointer, "patternProperties", name)
             attrs["pattern_properties"][name] = compile(
@@ -226,9 +222,7 @@ def compile(schema, pointer, context, scope=None):
                     subpointer = pointer_join(pointer, "type", index)
                     attrs["type"][index] = compile(value, subpointer, context, scope)
                 elif not isinstance(value, str):
-                    raise CompilationError(
-                        "type must be an object or string", schema
-                    )  # noqa
+                    raise CompilationError("type must be an object or string", schema)  # noqa
         elif not isinstance(attrs["type"], str):
             raise CompilationError("type must be an array or string", schema)  # noqa
 
@@ -461,9 +455,7 @@ class Draft03Validator(Validator):
                 validator = items
                 for index, element in enumerate(obj):
                     with self.catch_fail():
-                        obj[index] = validator(
-                            element, pointer_join(pointer, index)
-                        )  # noqa
+                        obj[index] = validator(element, pointer_join(pointer, index))  # noqa
                 return obj
             elif isinstance(items, (list, tuple)):
                 additionals = self.attrs["additional_items"]
@@ -483,9 +475,7 @@ class Draft03Validator(Validator):
                                 )
                                 continue
                             validator = additionals
-                        obj[index] = validator(
-                            element, pointer_join(pointer, index)
-                        )  # noqa
+                        obj[index] = validator(element, pointer_join(pointer, index))  # noqa
                 return obj
             else:
                 raise NotImplementedError(items)
@@ -550,9 +540,7 @@ class Draft03Validator(Validator):
             if name in obj:
                 with self.catch_fail():
                     pending.discard(name)
-                    obj[name] = validator(
-                        obj[name], pointer_join(pointer, name)
-                    )  # noqa
+                    obj[name] = validator(obj[name], pointer_join(pointer, name))  # noqa
                     validated.add(name)
             elif not validator.is_optional():
                 self.fail("Required property", obj, pointer)
@@ -563,9 +551,7 @@ class Draft03Validator(Validator):
                 if regex.search(name):
                     with self.catch_fail():
                         pending.discard(name)
-                        obj[name] = validator(
-                            obj[name], pointer_join(pointer, name)
-                        )  # noqa
+                        obj[name] = validator(obj[name], pointer_join(pointer, name))  # noqa
                         validated.add(name)
 
         if not pending:
