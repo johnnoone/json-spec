@@ -11,10 +11,15 @@ import stat
 import sys
 from functools import wraps
 from importlib.metadata import entry_points as load_entry_points
+from pathlib import Path
 from textwrap import dedent
-from urllib.parse import quote, unquote
+from urllib.parse import quote, unquote, urlsplit
+from urllib.request import url2pathname
 
 from jsonspec import driver
+from jsonspec.reference.bases import Provider
+from jsonspec.reference.exceptions import NotFound
+from jsonspec.reference.providers import SpecProvider
 
 try:
     from termcolor import colored
@@ -104,7 +109,6 @@ def schema_arguments(parser):
     )
     group.add_argument(
         "--schema-file",
-        type=JSONFile,
         help="json filename",
         dest="schema_file",
         metavar="<schema>",
@@ -190,8 +194,43 @@ def parse_pointer(args):
 
 
 def parse_schema(args):
-    setattr(args, "schema", either(args.schema_json, args.schema_file))
+    schema, uri = args.schema_json, None
+    if args.schema_file is not None:
+        schema = JSONFile(args.schema_file)
+        if args.schema_file != "-":
+            # its relative $ref are relative to the file
+            uri = Path(args.schema_file).resolve().as_uri()
+    setattr(args, "schema", schema)
+    setattr(args, "schema_uri", uri)
     return args
+
+
+class FileProvider(Provider):
+    """Reads the documents of file: URIs when asked, the specs otherwise."""
+
+    def __init__(self):
+        self.specs = SpecProvider()
+        self.files = {}
+
+    def __getitem__(self, uri):
+        uri = uri.partition("#")[0]
+        if not uri.startswith("file:"):
+            return self.specs[uri]
+        if uri not in self.files:
+            path = url2pathname(urlsplit(uri).path)
+            try:
+                with open(path, encoding="utf-8") as file:
+                    self.files[uri] = driver.load(file)
+            except OSError as error:
+                raise NotFound(uri) from error
+        return self.files[uri]
+
+    def __iter__(self):
+        yield from self.files
+        yield from self.specs
+
+    def __len__(self):
+        return len(self.files) + len(self.specs)
 
 
 def parse_target(args):
@@ -500,7 +539,8 @@ class ValidateCommand(Command):
         from jsonspec.validators import ValidationError, load
 
         try:
-            validated = load(args.schema).validate(args.document)
+            validator = load(args.schema, uri=args.schema_uri, provider=FileProvider())
+            validated = validator.validate(args.document)
             return driver.dumps(validated, indent=args.indent)
         except ValidationError as error:
             msg = "document does not validate with schema.\n\n"

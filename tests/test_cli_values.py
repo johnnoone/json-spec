@@ -94,3 +94,20 @@ def test_copy_needs_a_target_and_takes_the_root():
     assert json.loads(
         run(cli.CopyCommand, "#/a", "-t", "#", "--document-json", '{"a": {"b": 1}}')
     ) == {"b": 1}
+
+
+def test_validate_follows_relative_refs_from_the_schema_file(tmp_path, monkeypatch):
+    (tmp_path / "defs.json").write_text(
+        json.dumps({"positive": {"type": "integer", "minimum": 1}})
+    )
+    (tmp_path / "main.json").write_text(json.dumps({"$ref": "defs.json#/positive"}))
+    monkeypatch.chdir(tmp_path.parent)
+    schema = str(tmp_path / "main.json")
+    assert (
+        json.loads(
+            run(cli.ValidateCommand, "--schema-file", schema, "--document-json", "3")
+        )
+        == 3
+    )
+    with pytest.raises(Exception, match="does not validate"):
+        run(cli.ValidateCommand, "--schema-file", schema, "--document-json", "0")
