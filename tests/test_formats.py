@@ -113,3 +113,50 @@ def test_valid(validator, value):
 def test_invalid(validator, value):
     with pytest.raises(ValidationError):
         validator(value)
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "a@b.c@d.e",
+        "a b@c.d",
+        "a@b c.d",
+        "a@",
+        "@b.c",
+        "a@b.c\n",
+        "a(b)@c.d",
+        "a@b!c.d",
+        'a"b@c.d',
+    ],
+)
+def test_more_invalid_emails(address):
+    with pytest.raises(ValidationError):
+        validate_email(address)
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "a@b.c",
+        "first.last+tag@example.com",
+        '"a b"@c.d',
+        '"a\\"b"@c.d',
+        "j\xf6rg@b\xfccher.de",
+        "a@[192.0.2.1]",
+    ],
+)
+def test_more_valid_emails(address):
+    assert validate_email(address) == address
+
+
+@pytest.mark.parametrize("uri", ["http://a/#a#b", "http://a/b#c d", "http://a/b?c#[d]"])
+def test_more_invalid_uris(uri):
+    with pytest.raises(ValidationError):
+        validate_uri(uri)
+
+
+@pytest.mark.parametrize(
+    "uri", ["http://[::1]/a?b=c#d/e?f", "urn:isbn:0451450523", "http://a/#"]
+)
+def test_more_valid_uris(uri):
+    assert validate_uri(uri) == uri

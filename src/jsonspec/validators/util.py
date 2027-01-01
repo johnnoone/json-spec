@@ -24,7 +24,15 @@ number_types = (int, float, Decimal)
 logger = logging.getLogger(__name__)
 
 HOSTNAME_TOKENS = re.compile(r"(?!-)[a-z0-9-]{1,63}(?<!-)\Z", re.IGNORECASE | re.ASCII)
-EMAIL = re.compile(r"[^@]+@[^@]+\.[^@]+")
+# RFC 5322, section 3.4.1 addr-spec; RFC 6531 lets atext be non-ASCII
+_ATEXT = "[A-Za-z0-9!#$%&'*+/=?^_`{|}~\u0080-\U0010ffff-]"
+_DOT_ATOM = "{0}+(?:\\.{0}+)*".format(_ATEXT)
+_QUOTED = r'"(?:[^"\\\r\n]|\\.)*"'
+EMAIL = re.compile(
+    "(?:{0}|{1})@(?:{2}+(?:\\.{2}+)+|\\[[^\\[\\]\\\\\\s]*\\])\\Z".format(
+        _DOT_ATOM, _QUOTED, "[A-Za-z0-9\u0080-\U0010ffff-]"
+    )
+)
 
 # RFC 3339, section 5.6
 _DATE = r"(?P<year>[0-9]{4})-(?P<month>[0-9]{2})-(?P<day>[0-9]{2})"
@@ -39,8 +47,12 @@ UTC_DATE_TIME = re.compile(_DATE + "[Tt]" + _TIME + r"(?:\.[0-9]+)?[Zz]\Z")
 
 # RFC 3986, section 3: a scheme, then only unreserved, reserved or
 # percent-encoded characters
+_PCT = "%[0-9A-Fa-f]{2}"
 URI = re.compile(
-    r"[A-Za-z][A-Za-z0-9+.-]*:(?:[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=-]|%[0-9A-Fa-f]{2})*\Z"
+    r"[A-Za-z][A-Za-z0-9+.-]*:"
+    r"(?:[A-Za-z0-9._~:/?\[\]@!$&'()*+,;=-]|" + _PCT + ")*"
+    # the fragment: pchar / "/" / "?", and no second "#"
+    r"(?:#(?:[A-Za-z0-9._~:/?@!$&'()*+,;=-]|" + _PCT + r")*)?\Z"
 )
 
 CSS_COLORS = set(
@@ -388,13 +400,7 @@ def validate_utc_millisec(obj):
 
 
 def validate_email(obj):
-    local = obj.rpartition("@")[0] if isinstance(obj, str) else ""
-    quoted = len(local) > 1 and local.startswith('"') and local.endswith('"')
-    if (
-        not EMAIL.match(obj)
-        or not quoted
-        and (local.startswith(".") or local.endswith(".") or ".." in local)
-    ):
+    if not _match(EMAIL, obj):
         raise ValidationError("{!r} is not a valid email".format(obj), obj)
     return obj
 
