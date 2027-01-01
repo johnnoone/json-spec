@@ -150,3 +150,20 @@ def test_refs_inside_a_plain_name_subschema_point_at_the_document():
     with pytest.raises(ValidationError):
         load(schema).validate({"r": 1, "y": {"p": "s"}})
     assert load(schema).validate({"r": 1, "y": {"p": 3}})
+
+
+def test_the_draft_04_core_id_example():
+    # draft-04 core, section 7.2.2: "t/inner.json#a" names a subschema
+    schema = {
+        "id": "http://x.y.z/rootschema.json#",
+        "definitions": {
+            "s2": {
+                "id": "otherschema.json",
+                "definitions": {"n": {"id": "t/inner.json#a", "type": "integer"}},
+            }
+        },
+        "properties": {"x": {"$ref": "http://x.y.z/t/inner.json#a"}},
+    }
+    assert load(schema).validate({"x": 1})
+    with pytest.raises(ValidationError):
+        load(schema).validate({"x": "s"})

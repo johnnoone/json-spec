@@ -89,6 +89,9 @@ class SchemaIndex(MutableMapping):
 
     def __getitem__(self, uri):
         uri = str(uri)
+        if uri in self.names:
+            # an id may name a subschema after a document that does not exist
+            return self.names[uri]
         document, fragment = split_uri(uri)
         if document not in self.indexed:
             # read the document once, so that its ids are known
