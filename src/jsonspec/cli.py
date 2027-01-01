@@ -12,6 +12,7 @@ import sys
 from functools import wraps
 from importlib.metadata import entry_points as load_entry_points
 from textwrap import dedent
+from urllib.parse import quote, unquote
 
 from jsonspec import driver
 
@@ -150,9 +151,9 @@ def target_arguments(parser):
 
 def parse_document(args):
     document = None
-    if args.document_json:
+    if args.document_json is not None:
         document = args.document_json
-    elif args.document_file:
+    elif args.document_file is not None:
         document = args.document_file
     else:
         mode = os.fstat(0).st_mode
@@ -167,30 +168,36 @@ def parse_document(args):
     return args
 
 
+def either(first, second):
+    """The value given: JSON values such as 0 or {} are falsy."""
+    return second if first is None else first
+
+
+def json_pointer(pointer):
+    """A pointer in its URI fragment form ("#/a%25b") or as is ("/a%b")."""
+    if pointer.startswith("#"):
+        return unquote(pointer[1:])
+    return pointer
+
+
 def parse_fragment(args):
-    setattr(args, "fragment", args.fragment_json or args.fragment_file)
+    setattr(args, "fragment", either(args.fragment_json, args.fragment_file))
     return args
 
 
 def parse_pointer(args):
-    target = args.pointer
-    if target.startswith("#"):
-        target = target[1:]
-    setattr(args, "pointer", target)
+    setattr(args, "pointer", json_pointer(args.pointer))
 
 
 def parse_schema(args):
-    setattr(args, "schema", args.schema_json or args.schema_file)
+    setattr(args, "schema", either(args.schema_json, args.schema_file))
     return args
 
 
 def parse_target(args):
-    target = args.target
-    if target.startswith("#"):
-        target = target[1:]
-    setattr(args, "target", target)
-    if not target:
+    if args.target is None:
         raise ValueError("target is required")
+    setattr(args, "target", json_pointer(args.target))
 
 
 class Command:
@@ -357,8 +364,7 @@ class ExtractCommand(Command):
             response = extract(args.document, args.pointer)
             return driver.dumps(response, indent=args.indent)
         except ExtractError:
-            raise Exception(args)
-            raise Exception("{} does not match".format(args.pointer))
+            raise Exception("#{} does not match".format(quote(args.pointer, safe="/")))
         except ParseError:
             raise Exception("{} is not a valid pointer".format(args.pointer))
 
@@ -368,10 +374,10 @@ class MoveCommand(Command):
 
     examples::
 
-        %(prog)s '#/foo/2' --target='#/foo/1' --document-json='{"foo": ["bar", "baz"]}'
-        echo '{"foo": ["bar", "baz"]}' | %(prog)s '#/foo/2' --target='#/foo/1'
-        %(prog)s '#/foo/2' --target='#/foo/1' --document-file=doc.json
-        %(prog)s '#/foo/2' --target='#/foo/1' < doc.json
+        %(prog)s '#/foo/1' --target='#/foo/0' --document-json='{"foo": ["bar", "baz"]}'
+        echo '{"foo": ["bar", "baz"]}' | %(prog)s '#/foo/1' --target='#/foo/0'
+        %(prog)s '#/foo/1' --target='#/foo/0' --document-file=doc.json
+        %(prog)s '#/foo/1' --target='#/foo/0' < doc.json
     """
 
     help = "move a member of a document"
