@@ -66,12 +66,13 @@ def test_not_a_regex(pattern):
         validate_regex(pattern)
 
 
-@pytest.mark.parametrize("pattern", [r"(?<=foo)bar", r"(?<!foo)bar"])
-def test_format_regex_is_the_ecma_262_of_the_drafts(pattern):
-    # the drafts' ECMA 262 had no lookbehind; patterns take it, as today's do
-    with pytest.raises(ValidationError):
-        validate_regex(pattern)
-    assert ecma_regex(pattern)
+@pytest.mark.parametrize("pattern", [r"(?<=foo)bar", r"(?<!foo)bar", r"(?<=a+)b"])
+def test_lookbehind_is_ecma_262(pattern):
+    # ES2018; the current JSON-Schema-Test-Suite takes it for every draft
+    assert validate_regex(pattern) == pattern
+    if "+" not in pattern:
+        # Python's re runs fixed-width lookbehinds only
+        assert ecma_regex(pattern)
 
 
 @pytest.mark.parametrize(
@@ -158,8 +159,57 @@ def test_every_general_category(name, inside):
 
 def test_format_regex_accepts_lookbehind_syntax_inside_a_class():
     assert validate_regex("[(?<=]") == "[(?<=]"
-    assert validate_regex(r"\(?<=") == r"\(?<="
 
 
 def test_a_group_name_python_rejects():
     assert ecma_regex(r"^(?<$x>a)\k<$x>$").search("aa")
+
+
+@pytest.mark.parametrize(
+    "pattern, text, found",
+    [
+        (r"^.$", "a", True),
+        (r"^.$", "\n", False),
+        (r"^.$", "\r", False),
+        (r"^.$", "\u2028", False),
+        (r"^.$", "\u2029", False),
+        (r"^[.]$", "\r", False),
+        (r"^a{,2}$", "a{,2}", True),
+        (r"^a{2}$", "aa", True),
+        (r"^a{1,}$", "aaa", True),
+        (r"^{$", "{", True),
+        (r"^x{a}$", "x{a}", True),
+        (r"^a+?$", "aa", True),
+        (r"^a{1,2}?$", "a", True),
+    ],
+)
+def test_dot_and_braces(pattern, text, found):
+    assert bool(ecma_regex(pattern).search(text)) is found
+
+
+@pytest.mark.parametrize(
+    "pattern",
+    [
+        r"\a",
+        r"\A",
+        r"\Z",
+        r"\z",
+        r"\e",
+        "(?P<n>a)",
+        "(?P=n)",
+        "(?#c)",
+        "(?i)a",
+        "(?ims)a",
+        "(?>a)",
+        "a++",
+        "a*+",
+        "a?+",
+        "a{2}+",
+        "a{1,2}*",
+    ],
+)
+def test_python_only_syntax_is_not_ecma_262(pattern):
+    with pytest.raises(re.error):
+        ecma_regex(pattern)
+    with pytest.raises(ValidationError):
+        validate_regex(pattern)

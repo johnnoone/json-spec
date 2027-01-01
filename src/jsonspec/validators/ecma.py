@@ -11,7 +11,11 @@ differently:
 - ``\\cX`` is a control character;
 - ``[^]`` matches any character and ``[]`` none;
 - ``\\p{...}`` and ``\\P{...}`` name a Unicode general category;
-- groups are named ``(?<name>...)`` and referred to as ``\\k<name>``.
+- groups are named ``(?<name>...)`` and referred to as ``\\k<name>``;
+- ``.`` matches no line terminator (``\\r``, U+2028, U+2029 either);
+- a brace that starts no quantifier is a literal;
+- Python-only syntax (``\\A``, ``(?P<n>...)``, ``(?i)``, ``a++``...) is an
+  error, as ECMA 262 has none of it.
 """
 
 import re
@@ -19,7 +23,7 @@ import sys
 import unicodedata
 from functools import lru_cache
 
-__all__ = ["ecma_regex", "uses_lookbehind"]
+__all__ = ["ecma_regex"]
 
 MAX = sys.maxunicode
 
@@ -107,6 +111,11 @@ def _ranges(ranges):
 
 DASH = object()
 
+#: the letters ECMA 262 escapes: \\d, \\n, \\cX, \\xHH, \\uHHHH, \\k<n>, \\p{..}...
+ECMA_LETTER_ESCAPES = set("bBdDsSwWfnrtvcxukpP")
+#: *, + and ? , or {n}, {n,} and {n,m}: any other brace is a literal
+QUANTIFIER = re.compile(r"[*+?]|\{[0-9]+(?:,[0-9]*)?\}")
+
 
 def _class_body(atoms):
     """Join the atoms of a class: "-" is a range only between two characters
@@ -142,7 +151,6 @@ class _Scanner:
     def __init__(self, pattern):
         self.pattern = pattern
         self.pos = 0
-        self.lookbehind = False
 
     def error(self, message):
         return re.error(message, self.pattern, self.pos)
@@ -191,6 +199,9 @@ class _Scanner:
             name = self.pattern[self.pos + 1 : end]
             self.pos = end + 1
             return "(?P={})".format(_group_name(name))
+        if char.isascii() and char.isalpha() and char not in ECMA_LETTER_ESCAPES:
+            # \a, \A, \Z, \z... are Python's, not ECMA 262's
+            raise self.error("bad escape \\" + char)
         return "\\" + char
 
     def klass(self):
@@ -221,8 +232,22 @@ class _Scanner:
 
     def translate(self):
         output = ""
+        quantified = False  # the last token was a quantifier
         while self.pos < len(self.pattern):
             char = self.take()
+            quantifier = QUANTIFIER.match(self.pattern, self.pos - 1)
+            if quantifier:
+                if quantified:
+                    # a++ is Python's possessive form: nothing to repeat in ECMA
+                    raise self.error("nothing to repeat")
+                self.pos = quantifier.end()
+                output += quantifier[0]
+                if self.peek() == "?":
+                    # lazy
+                    output += self.take()
+                quantified = True
+                continue
+            quantified = False
             if char == "\\":
                 escaped = self.escape()
                 output += (
@@ -234,24 +259,35 @@ class _Scanner:
                 output += self.klass()
             elif char == "$":
                 output += "\\Z"
-            elif char == "(" and self.pattern.startswith(("?<=", "?<!"), self.pos):
-                self.lookbehind = True
-                output += char
-            elif (
-                char == "("
-                and self.pattern.startswith("?<", self.pos)
-                and self.peek(2) not in "=!"
-            ):
-                # a named group
-                end = self.pattern.find(">", self.pos)
-                if end < 0:
-                    raise self.error("missing >")
-                name = self.pattern[self.pos + 2 : end]
-                self.pos = end + 1
-                output += "(?P<{}>".format(_group_name(name))
+            elif char == ".":
+                # any character but ECMA's line terminators
+                output += "[^\\n\\r\\u2028\\u2029]"
+            elif char in "{}":
+                # not a quantifier: a literal brace (ECMA 262 Annex B)
+                output += "\\" + char
+            elif char == "(" and self.peek() == "?":
+                output += self.group()
             else:
                 output += char
         return output
+
+    def group(self):
+        """Read the start of a (?...) group, its "(" already read."""
+        if self.pattern.startswith(("?:", "?=", "?!", "?<=", "?<!"), self.pos):
+            end = self.pos + (3 if self.pattern[self.pos + 1] == "<" else 2)
+            text = "(" + self.pattern[self.pos : end]
+            self.pos = end
+            return text
+        if self.pattern.startswith("?<", self.pos):
+            # a named group
+            end = self.pattern.find(">", self.pos)
+            if end < 0:
+                raise self.error("missing >")
+            name = self.pattern[self.pos + 2 : end]
+            self.pos = end + 1
+            return "(?P<{}>".format(_group_name(name))
+        # (?P<n>, (?#, (?i), (?>... are Python's
+        raise self.error("unknown extension (" + self.pattern[self.pos : self.pos + 2])
 
 
 @lru_cache(maxsize=1024)
@@ -261,10 +297,3 @@ def ecma_regex(pattern):
     :raises re.error: the pattern is not a valid regular expression
     """
     return re.compile(_Scanner(pattern).translate())
-
-
-def uses_lookbehind(pattern):
-    """Tell if an ECMA 262 pattern holds a lookbehind, which came in 2018."""
-    scanner = _Scanner(pattern)
-    scanner.translate()
-    return scanner.lookbehind

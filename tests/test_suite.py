@@ -25,7 +25,13 @@ SPECS = {
 # Cases jsonspec does not pass yet, as {(draft, file, group, test): reason}.
 # jsonspec passes every case today; the marks are strict, so a case listed
 # here that starts passing fails the run until it leaves the table.
-KNOWN_FAILURES = {}
+LOOKBEHIND = "the current suite takes lookbehind as ECMA 262 for every draft"
+
+# fmt: off
+KNOWN_FAILURES = {
+    ("draft3", "optional/ecmascript-regex.json", "ECMA 262 regex dialect recognition", "ECMA 262 has no support for lookbehind"): LOOKBEHIND,
+}
+# fmt: on
 
 
 def _documents(path):

@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta, tzinfo
 from decimal import Decimal
 from urllib.parse import urlparse
 
-from .ecma import ecma_regex, uses_lookbehind
+from .ecma import ecma_regex
 from .exceptions import ValidationError
 from .scopes import join_uri
 
@@ -448,11 +448,12 @@ def validate_ipv6(obj):
 def validate_regex(obj):
     try:
         ecma_regex(obj)
-    except (re.error, TypeError) as error:
+    except re.error as error:
+        # ECMA 262 allows it; only Python's re cannot run it
+        if "look-behind requires fixed-width pattern" not in str(error):
+            raise ValidationError("{!r} is not a regex".format(obj), obj) from error
+    except TypeError as error:
         raise ValidationError("{!r} is not a regex".format(obj), obj) from error
-    if uses_lookbehind(obj):
-        # lookbehind came to ECMA 262 in 2018, after the drafts
-        raise ValidationError("{!r} is not an ECMA 262 regex".format(obj), obj)
     return obj
 
 
