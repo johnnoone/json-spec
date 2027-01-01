@@ -353,7 +353,8 @@ class Draft03Validator(Validator):
                 if name not in obj:
                     continue
                 if isinstance(dependencies, Validator):
-                    obj[name] = dependencies(obj)
+                    # the whole object must match the schema
+                    dependencies(obj)
                 elif isinstance(dependencies, sequence_types):
                     for d in dependencies:
                         if d not in obj:

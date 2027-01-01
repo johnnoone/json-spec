@@ -81,3 +81,17 @@ def test_add_and_replace_at_the_root_replace_the_document(operation):
     document = {"a": 1}
     assert getattr(operations, operation)(document, "", {"b": 2}) == {"b": 2}
     assert document == {"a": 1}
+
+
+def test_draft03_schema_dependency_checks_the_object_and_keeps_it():
+    spec = "http://json-schema.org/draft-03/schema#"
+    schema = {"dependencies": {"c": {"properties": {"a": {"type": "integer"}}}}}
+    assert load(schema, spec=spec).validate({"c": "x", "a": 1}) == {"c": "x", "a": 1}
+    with pytest.raises(ValidationError):
+        load(schema, spec=spec).validate({"c": "x", "a": "s"})
+    schema = {
+        "dependencies": {"c": {}},
+        "properties": {"c": {"type": "array"}},
+    }
+    with pytest.raises(ValidationError):
+        load(schema, spec=spec).validate({"c": "x"})
