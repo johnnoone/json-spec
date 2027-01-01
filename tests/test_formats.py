@@ -160,14 +160,45 @@ def test_more_valid_emails(address):
     assert validate_email(address) == address
 
 
-@pytest.mark.parametrize("uri", ["http://a/#a#b", "http://a/b#c d", "http://a/b?c#[d]"])
+@pytest.mark.parametrize(
+    "uri",
+    [
+        "http://a/#a#b",
+        "http://a/b#c d",
+        "http://a/b?c#[d]",
+        "http://example.com:abc/path",
+        "http:/[::1]",
+        "http://a/[b]",
+        "http://a/?[b]",
+        "http://2001:0db8:85a3:0000:0000:8a2e:0370:7334",
+        "http://[::ffff:01.2.3.4]",
+        "http://[::1",
+        "http://[g::1]/",
+        "https://[@example.org/test.txt",
+        "http://a@b@c/",
+    ],
+)
 def test_more_invalid_uris(uri):
     with pytest.raises(ValidationError):
         validate_uri(uri)
 
 
 @pytest.mark.parametrize(
-    "uri", ["http://[::1]/a?b=c#d/e?f", "urn:isbn:0451450523", "http://a/#"]
+    "uri",
+    [
+        "http://[::1]/a?b=c#d/e?f",
+        "urn:isbn:0451450523",
+        "http://a/#",
+        "http://[::1]:8080/",
+        "http://user@[::1]/",
+        "http://example.com:/",
+        "http://[v1.fe:80]/",
+        "http://-.~_!$&'()*+,;=:%40:80%2f::::::@example.com",
+        "ldap://[2001:db8::7]/c=GB?objectClass?one",
+        "file:///etc/hosts",
+        "mailto:a@b.c",
+        "http://999.999.999.999/",
+    ],
 )
 def test_more_valid_uris(uri):
     assert validate_uri(uri) == uri

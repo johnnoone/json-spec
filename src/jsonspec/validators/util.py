@@ -11,7 +11,6 @@ import time
 from collections.abc import Mapping, MutableMapping, MutableSequence, Sequence
 from datetime import date, datetime, timedelta, tzinfo
 from decimal import Decimal
-from urllib.parse import urlparse
 
 from .ecma import ecma_regex
 from .exceptions import ValidationError
@@ -47,15 +46,25 @@ PARTIAL_TIME = re.compile(_TIME + r"\Z")
 DATE_TIME = re.compile(_DATE + "[Tt]" + _TIME + r"(?:\.[0-9]+)?" + _OFFSET + r"\Z")
 UTC_DATE_TIME = re.compile(_DATE + "[Tt]" + _TIME + r"(?:\.[0-9]+)?[Zz]\Z")
 
-# RFC 3986, section 3: a scheme, then only unreserved, reserved or
-# percent-encoded characters
+# RFC 3986, appendix A
 _PCT = "%[0-9A-Fa-f]{2}"
+_UNRESERVED_SUB = r"A-Za-z0-9._~!$&'()*+,;=\-"
+_PCHAR = "(?:[" + _UNRESERVED_SUB + ":@]|" + _PCT + ")"
 URI = re.compile(
     r"[A-Za-z][A-Za-z0-9+.-]*:"
-    r"(?:[A-Za-z0-9._~:/?\[\]@!$&'()*+,;=-]|" + _PCT + ")*"
-    # the fragment: pchar / "/" / "?", and no second "#"
-    r"(?:#(?:[A-Za-z0-9._~:/?@!$&'()*+,;=-]|" + _PCT + r")*)?\Z"
+    r"(?://"
+    # authority: [ userinfo "@" ] host [ ":" port ]
+    r"(?:(?:[" + _UNRESERVED_SUB + ":]|" + _PCT + ")*@)?"
+    r"(?:\[(?P<literal>[^\[\]/?#@]*)\]|(?:[" + _UNRESERVED_SUB + "]|" + _PCT + ")*)"
+    r"(?::[0-9]*)?"
+    r"(?:/" + _PCHAR + "*)*"
+    # or a path with no authority
+    r"|/?(?:" + _PCHAR + "+(?:/" + _PCHAR + "*)*)?)"
+    r"(?:\?(?:" + _PCHAR + "|[/?])*)?"
+    r"(?:#(?:" + _PCHAR + r"|[/?])*)?\Z"
 )
+# IPvFuture = "v" 1*HEXDIG "." 1*( unreserved / sub-delims / ":" )
+IP_FUTURE = re.compile(r"[vV][0-9A-Fa-f]+\.[" + _UNRESERVED_SUB + r":]+\Z")
 
 CSS_COLORS = set(
     [
@@ -457,10 +466,19 @@ def validate_regex(obj):
 
 
 def validate_uri(obj):
-    try:
-        if not _match(URI, obj):
-            raise ValueError("not an absolute uri")
-        urlparse(obj)
-    except ValueError as error:
-        raise ValidationError("{!r} is not an uri".format(obj), obj) from error
+    match = _match(URI, obj)
+    literal = match and match["literal"]
+    if not match or (
+        literal is not None and not IP_FUTURE.match(literal) and not _ipv6(literal)
+    ):
+        raise ValidationError("{!r} is not an uri".format(obj), obj)
     return obj
+
+
+def _ipv6(text):
+    try:
+        ipaddress.IPv6Address(text)
+    except ValueError:
+        return False
+    # a scope (RFC 4007) is no part of a URI's IP-literal
+    return "%" not in text

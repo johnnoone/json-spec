@@ -29,19 +29,12 @@ SPECS = {
 # run until it leaves the table.
 BIGNUM = "Python reads JSON numbers as floats: distinct decimals collapse"
 DRAFT3_DATE_TIME = "draft-03 date-time takes UTC only"
-URI = "uri takes any port, brackets in a path and a bare IPv6 host"
 
 # fmt: off
 KNOWN_FAILURES = {
     ('draft3', 'format-date-time.json', 'validation of date-time strings', 'a valid date-time string with plus offset'): DRAFT3_DATE_TIME,
     ('draft3', 'format-date-time.json', 'validation of date-time strings', 'a valid date-time string with minus offset'): DRAFT3_DATE_TIME,
     ('draft3', 'format-date-time.json', 'validation of date-time strings', 'a valid date-time with a leap second, with minus offset'): DRAFT3_DATE_TIME,
-    ('draft3', 'format-uri.json', 'validation of URIs', 'non-numeric port is invalid'): URI,
-    ('draft3', 'format-uri.json', 'validation of URIs', 'square brackets are not allowed in a path segment'): URI,
-    ('draft3', 'format-uri.json', 'validation of URIs', 'an IPv6 address without enclosing brackets is invalid'): URI,
-    ('draft4', 'format-uri.json', 'validation of URIs', 'non-numeric port is invalid'): URI,
-    ('draft4', 'format-uri.json', 'validation of URIs', 'square brackets are not allowed in a path segment'): URI,
-    ('draft4', 'format-uri.json', 'validation of URIs', 'an IPv6 address without enclosing brackets is invalid'): URI,
     ('draft3', 'optional/bignum.json', 'float comparison with high precision (boolean)', 'below the exclusive maximum is valid'): BIGNUM,
     ('draft4', 'optional/bignum.json', 'float comparison with high precision (boolean)', 'below the exclusive maximum is valid'): BIGNUM,
     ('draft3', 'optional/bignum.json', 'float comparison with high precision on negative numbers (boolean)', 'above the exclusive minimum is valid'): BIGNUM,
