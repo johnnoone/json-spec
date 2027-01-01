@@ -73,7 +73,7 @@ class ReferenceValidator(Validator):
     """
 
     def __init__(self, pointer, context):
-        super(ReferenceValidator, self).__init__()
+        super().__init__()
         _, fragment = split_uri(pointer)
         # a plain name (#foo) is no JSON pointer
         self.pointer = pointer if is_plain_name(fragment) else DocumentPointer(pointer)
@@ -89,7 +89,7 @@ class ReferenceValidator(Validator):
                 registry = validator.context.registry
                 key = (id(getattr(registry, "doc", registry)), validator.uri)
                 if key in seen:
-                    raise CompilationError("$ref cycle through {!r}".format(self.uri))
+                    raise CompilationError(f"$ref cycle through {self.uri!r}")
                 seen.add(key)
                 validator = validator.context.resolve(validator.pointer)
             self._validator = validator

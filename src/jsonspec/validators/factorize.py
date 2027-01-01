@@ -49,7 +49,7 @@ class Context:
             try:
                 schema = index[str(pointer)]
             except KeyError:
-                raise CompilationError("{!r} not registered".format(str(pointer)))
+                raise CompilationError(f"{str(pointer)!r} not registered")
             if not document:
                 # a subschema of this document: "#" inside it is still its root
                 return self.factory.local(
@@ -69,7 +69,7 @@ class Context:
             return self.factory(schema, pointer, self.spec, index=index, scope=scope)
         except (ExtractError, NotFound) as error:
             raise CompilationError(
-                "cannot resolve {!r}: {}".format(str(pointer), error)
+                f"cannot resolve {str(pointer)!r}: {error}"
             ) from error
 
     def extract(self, dp):
@@ -118,7 +118,7 @@ class Factory:
             spec = schema.get("$schema", spec or self.spec)
             compiler = self.compilers[spec]
         except KeyError:
-            raise CompilationError("{!r} not registered".format(spec), schema)
+            raise CompilationError(f"{spec!r} not registered", schema)
 
         if index is None:
             # a new compilation: its ids stay out of the provider
@@ -135,7 +135,7 @@ class Factory:
             spec = schema.get("$schema", spec or self.spec)
             compiler = self.compilers[spec]
         except KeyError:
-            raise CompilationError("{!r} not registered".format(spec))
+            raise CompilationError(f"{spec!r} not registered")
 
         context = Context(self, registry, spec, self.formats)
         return self.compile(compiler, schema, pointer, context, scope)

@@ -94,12 +94,10 @@ class DocumentPointer:
         return hash(self.__str__())
 
     def __str__(self):
-        return "{}#{}".format(
-            self.document, quote(str(self.pointer), safe=FRAGMENT_SAFE)
-        )
+        return f"{self.document}#{quote(str(self.pointer), safe=FRAGMENT_SAFE)}"
 
     def __repr__(self):
-        return "<DocumentPointer({})".format(self)
+        return f"<DocumentPointer({self})"
 
 
 class Pointer:
@@ -181,7 +179,7 @@ class Pointer:
         return output
 
     def __repr__(self):
-        return "<{}({!r})>".format(self.__class__.__name__, self.__str__())
+        return f"<{self.__class__.__name__}({self.__str__()!r})>"
 
 
 class PointerToken(str, metaclass=ABCMeta):
@@ -227,7 +225,7 @@ class StagesToken(PointerToken):
             except AttributeError:
                 raise UnstagedError(
                     obj,
-                    "{!r} must be staged before exploring its parents".format(obj),
+                    f"{obj!r} must be staged before exploring its parents",
                 )
         if self.member:
             return obj.parent_member
@@ -254,9 +252,7 @@ class ChildToken(PointerToken):
             elif isinstance(obj, Sequence) and not isinstance(obj, str):
                 obj = self.extract_sequence(obj)
             else:
-                raise WrongType(
-                    obj, "{!r} does not apply for {!r}".format(str(self), obj)
-                )
+                raise WrongType(obj, f"{str(self)!r} does not apply for {obj!r}")
 
             if isinstance(obj, Mapping):
                 if not bypass_ref and isinstance(obj.get("$ref"), str):
@@ -277,17 +273,17 @@ class ChildToken(PointerToken):
             if key in obj:
                 return obj[key]
 
-        raise OutOfBounds(obj, "member {!r} not found".format(str(self)))
+        raise OutOfBounds(obj, f"member {str(self)!r} not found")
 
     def extract_sequence(self, obj):
         if self == "-":
             raise LastElement(obj, "last element is needed")
         if not ARRAY_INDEX.fullmatch(self):
-            raise WrongType(obj, "{!r} does not apply for sequence".format(str(self)))
+            raise WrongType(obj, f"{str(self)!r} does not apply for sequence")
         try:
             return obj[int(self)]
         except IndexError:
-            raise OutOfRange(obj, "element {!r} not found".format(str(self)))
+            raise OutOfRange(obj, f"element {str(self)!r} not found")
 
     def __repr__(self):
-        return "<{}({!r})>".format(self.__class__.__name__, str(self))
+        return f"<{self.__class__.__name__}({str(self)!r})>"

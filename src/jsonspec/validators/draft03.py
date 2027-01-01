@@ -34,7 +34,7 @@ def _check_pattern(pattern, schema):
     try:
         ecma_regex(pattern)
     except re.error as error:
-        raise CompilationError("{!r} is not a regex: {}".format(pattern, error), schema)
+        raise CompilationError(f"{pattern!r} is not a regex: {error}", schema)
 
 
 @register(spec="http://json-schema.org/draft-03/hyper-schema#")
@@ -72,9 +72,7 @@ def compile(schema, pointer, context, scope=None):
             compiled = compile(attrs["additional_items"], subpointer, context, scope)
             attrs["additional_items"] = compiled
         elif not isinstance(attrs["additional_items"], bool):
-            raise CompilationError(
-                "wrong type for {}".format("additional_items"), schema
-            )  # noqa
+            raise CompilationError("wrong type for additional_items", schema)  # noqa
 
     if "additionalProperties" in schm:
         attrs["additional_properties"] = schm.pop("additionalProperties")
@@ -168,7 +166,7 @@ def compile(schema, pointer, context, scope=None):
             attrs["items"] = compile(attrs["items"], subpointer, context, scope)  # noqa
         else:
             # should be a boolean
-            raise CompilationError("wrong type for {}".format("items"), schema)  # noqa
+            raise CompilationError("wrong type for items", schema)  # noqa
 
     if "maximum" in schm:
         attrs["maximum"] = schm.pop("maximum")
@@ -409,7 +407,7 @@ class Draft03Validator(Validator):
                 str(obj)
             ) % factor != 0:
                 self.fail(
-                    "Not a multiple of {}".format(self.attrs["divisible_by"]),
+                    f"Not a multiple of {self.attrs['divisible_by']}",
                     obj,
                     pointer,
                 )

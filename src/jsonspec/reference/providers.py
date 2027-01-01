@@ -60,13 +60,12 @@ class PkgProvider(Provider):
                 return value
             except (KeyError, NotFound):
                 pass
-        raise NotFound("no providers could return {!r}".format(uri))
+        raise NotFound(f"no providers could return {uri!r}")
 
     def __iter__(self):
         if not self.loaded:
             self.load()
-        for name in self.providers.keys():
-            yield name
+        yield from self.providers.keys()
 
     def __len__(self):
         if not self.loaded:
@@ -151,7 +150,7 @@ class FilesystemProvider(Provider):
 
     def __iter__(self):
         for spec in self.data.keys():
-            yield "{}{}#".format(self.prefix, spec)
+            yield f"{self.prefix}{spec}#"
 
     def __len__(self):
         return len(self.data.keys())
@@ -168,7 +167,7 @@ class SpecProvider(FilesystemProvider):
         base = os.path.realpath(os.path.dirname(misc))
         src = os.path.join(base, "schemas/")
         prefix = "http://json-schema.org/"
-        super(SpecProvider, self).__init__(
+        super().__init__(
             src,
             prefix,
             aliases={
@@ -198,8 +197,7 @@ class ProxyProvider(Provider):
     def __iter__(self):
         keys = set(self.local.keys())
         keys.update(self.provider.keys())
-        for key in sorted(keys):
-            yield key
+        yield from sorted(keys)
 
     def __len__(self):
         keys = set(self.local.keys())

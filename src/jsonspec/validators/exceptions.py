@@ -13,7 +13,7 @@ class CompilationError(Exception):
     """Raised while schema parsing"""
 
     def __init__(self, message, schema=None):
-        super(CompilationError, self).__init__(message, schema)
+        super().__init__(message, schema)
         self.schema = schema
 
 
@@ -21,7 +21,7 @@ class ReferenceError(Exception):
     """Raised while reference error"""
 
     def __init__(self, *args):
-        super(ReferenceError, self).__init__(*args)
+        super().__init__(*args)
 
 
 class ValidationError(ValueError):
@@ -33,7 +33,7 @@ class ValidationError(ValueError):
         :param obj: the obj that fails
         :param errors: sub errors, if they exists
         """
-        super(ValidationError, self).__init__(reason, obj)
+        super().__init__(reason, obj)
         self.obj = obj
         self.pointer = pointer
 

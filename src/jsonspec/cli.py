@@ -311,7 +311,7 @@ class AddCommand(Command):
         except Error as error:
             raise Exception(error)
         except ParseError:
-            raise Exception("{} is not a valid pointer".format(args.pointer))
+            raise Exception(f"{args.pointer} is not a valid pointer")
 
 
 class CheckCommand(Command):
@@ -348,7 +348,7 @@ class CheckCommand(Command):
         except Error:
             raise Exception("It does not validate")
         except ParseError:
-            raise Exception("{} is not a valid pointer".format(args.pointer))
+            raise Exception(f"{args.pointer} is not a valid pointer")
 
 
 class CopyCommand(Command):
@@ -384,7 +384,7 @@ class CopyCommand(Command):
         except Error as error:
             raise Exception(error)
         except ParseError:
-            raise Exception("{} is not a valid pointer".format(args.pointer))
+            raise Exception(f"{args.pointer} is not a valid pointer")
 
 
 class ExtractCommand(Command):
@@ -415,9 +415,9 @@ class ExtractCommand(Command):
             response = extract(args.document, args.pointer)
             return driver.dumps(response, indent=args.indent)
         except ExtractError:
-            raise Exception("#{} does not match".format(quote(args.pointer, safe="/")))
+            raise Exception(f"#{quote(args.pointer, safe='/')} does not match")
         except ParseError:
-            raise Exception("{} is not a valid pointer".format(args.pointer))
+            raise Exception(f"{args.pointer} is not a valid pointer")
 
 
 class MoveCommand(Command):
@@ -453,7 +453,7 @@ class MoveCommand(Command):
         except Error as error:
             raise Exception(error)
         except ParseError:
-            raise Exception("{} is not a valid pointer".format(args.pointer))
+            raise Exception(f"{args.pointer} is not a valid pointer")
 
 
 class RemoveCommand(Command):
@@ -485,9 +485,9 @@ class RemoveCommand(Command):
             response = remove(args.document, args.pointer)
             return driver.dumps(response, indent=args.indent)
         except Error:
-            raise Exception("{} does not match".format(args.pointer))
+            raise Exception(f"{args.pointer} does not match")
         except ParseError:
-            raise Exception("{} is not a valid pointer".format(args.pointer))
+            raise Exception(f"{args.pointer} is not a valid pointer")
 
 
 class ReplaceCommand(Command):
@@ -523,7 +523,7 @@ class ReplaceCommand(Command):
         except Error as error:
             raise Exception(error)
         except ParseError:
-            raise Exception("{} is not a valid pointer".format(args.pointer))
+            raise Exception(f"{args.pointer} is not a valid pointer")
 
 
 class ValidateCommand(Command):
@@ -557,9 +557,9 @@ class ValidateCommand(Command):
         except ValidationError as error:
             msg = "document does not validate with schema.\n\n"
             for pointer, reasons in error.flatten().items():
-                msg += "  {}\n".format(pointer)
+                msg += f"  {pointer}\n"
                 for reason in reasons:
-                    msg += "    - reason {}\n".format(reason)
+                    msg += f"    - reason {reason}\n"
                 msg += "\n"
             raise Exception(msg)
 

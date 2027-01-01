@@ -34,7 +34,7 @@ def _check_pattern(pattern, schema):
     try:
         ecma_regex(pattern)
     except re.error as error:
-        raise CompilationError("{!r} is not a regex: {}".format(pattern, error), schema)
+        raise CompilationError(f"{pattern!r} is not a regex: {error}", schema)
 
 
 @register(spec="http://json-schema.org/draft-04/hyper-schema#")
@@ -72,9 +72,7 @@ def compile(schema, pointer, context, scope=None):
             compiled = compile(attrs["additional_items"], subpointer, context, scope)
             attrs["additional_items"] = compiled
         elif not isinstance(attrs["additional_items"], bool):
-            raise CompilationError(
-                "wrong type for {}".format("additional_items"), schema
-            )  # noqa
+            raise CompilationError("wrong type for additional_items", schema)  # noqa
 
     if "additionalProperties" in schm:
         subpointer = pointer_join(pointer, "additionalProperties")
@@ -85,9 +83,7 @@ def compile(schema, pointer, context, scope=None):
             )
             attrs["additional_properties"] = compiled
         elif not isinstance(attrs["additional_properties"], bool):
-            raise CompilationError(
-                "wrong type for {}".format("additional_properties"), schema
-            )  # noqa
+            raise CompilationError("wrong type for additional_properties", schema)  # noqa
 
     if "allOf" in schm:
         subpointer = pointer_join(pointer, "allOf")
@@ -99,7 +95,7 @@ def compile(schema, pointer, context, scope=None):
             ]  # noqa
         else:
             # should be a boolean
-            raise CompilationError("wrong type for {}".format("allOf"), schema)  # noqa
+            raise CompilationError("wrong type for allOf", schema)  # noqa
 
     if "anyOf" in schm:
         subpointer = pointer_join(pointer, "anyOf")
@@ -111,7 +107,7 @@ def compile(schema, pointer, context, scope=None):
             ]  # noqa
         else:
             # should be a boolean
-            raise CompilationError("wrong type for {}".format("anyOf"), schema)  # noqa
+            raise CompilationError("wrong type for anyOf", schema)  # noqa
 
     if "default" in schm:
         attrs["default"] = schm.pop("default")
@@ -163,7 +159,7 @@ def compile(schema, pointer, context, scope=None):
             attrs["items"] = compile(attrs["items"], subpointer, context, scope)  # noqa
         else:
             # should be a boolean
-            raise CompilationError("wrong type for {}".format("items"), schema)  # noqa
+            raise CompilationError("wrong type for items", schema)  # noqa
 
     if "maximum" in schm:
         attrs["maximum"] = schm.pop("maximum")
@@ -228,7 +224,7 @@ def compile(schema, pointer, context, scope=None):
             ]  # noqa
         else:
             # should be a boolean
-            raise CompilationError("wrong type for {}".format("oneOf"), schema)
+            raise CompilationError("wrong type for oneOf", schema)
 
     if "pattern" in schm:
         attrs["pattern"] = schm.pop("pattern")

@@ -122,7 +122,7 @@ class Target:
             elif isinstance(error, OutOfRange):
                 if int(token) > len(error.obj):
                     raise Error(
-                        "index {} is past the end of the array".format(token)
+                        f"index {token} is past the end of the array"
                     ) from error
                 error.obj.insert(int(token), value)
             elif isinstance(error, LastElement):
@@ -188,7 +188,7 @@ class Target:
             len(src_tokens) < len(dest_tokens)
             and dest_tokens[: len(src_tokens)] == src_tokens
         ):
-            raise Error("cannot move {!r} into one of its children".format(src))
+            raise Error(f"cannot move {src!r} into one of its children")
 
         doc = deepcopy(self.document)
 

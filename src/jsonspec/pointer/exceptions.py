@@ -22,7 +22,7 @@ class ParseError(ValueError):
     """
 
     def __init__(self, pointer, *args):
-        super(ParseError, self).__init__(*args)
+        super().__init__(*args)
         self.pointer = pointer
 
 
@@ -33,7 +33,7 @@ class ExtractError(Exception):
     """
 
     def __init__(self, obj, *args):
-        super(ExtractError, self).__init__(*args)
+        super().__init__(*args)
         self.obj = obj
 
 

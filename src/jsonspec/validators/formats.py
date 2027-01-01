@@ -101,7 +101,7 @@ class FormatRegistry:
             logger.info("Unable to validate %s: %s is missing", name, error)
             return obj
 
-        fallback.__doc__ = "fallback for {!r} validation".format(name)
+        fallback.__doc__ = f"fallback for {name!r} validation"
         self.fallback[name] = fallback
         return self.fallback[name]
 

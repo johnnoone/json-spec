@@ -21,7 +21,7 @@ differently:
 import re
 import sys
 import unicodedata
-from functools import lru_cache
+from functools import cache, lru_cache
 
 __all__ = ["ecma_regex"]
 
@@ -69,7 +69,7 @@ for _code, _name in GENERAL_CATEGORIES.items():
 CATEGORIES.update(Combining_Mark=("M",), cntrl=("Cc",), punct=("P",), digit=("Nd",))
 
 
-@lru_cache(maxsize=None)
+@cache
 def _category(codes):
     """The code point ranges of these general categories or major classes."""
     ranges, start = [], None
@@ -98,13 +98,13 @@ def _complement(ranges):
 
 
 def _char(cp):
-    return "\\U{:08x}".format(cp) if cp > 0xFFFF else "\\u{:04x}".format(cp)
+    return f"\\U{cp:08x}" if cp > 0xFFFF else f"\\u{cp:04x}"
 
 
 def _ranges(ranges):
     """The body of a character class holding these ranges."""
     return "".join(
-        _char(start) if start == end else "{}-{}".format(_char(start), _char(end))
+        _char(start) if start == end else f"{_char(start)}-{_char(end)}"
         for start, end in ranges
     )
 
@@ -144,7 +144,7 @@ def _class_body(atoms):
 
 def _group_name(name):
     """A Python group name for an ECMA one, which may hold "$"."""
-    return re.sub(r"[^\w]", lambda match: "_{:x}_".format(ord(match[0])), name)
+    return re.sub(r"[^\w]", lambda match: f"_{ord(match[0]):x}_", name)
 
 
 class _Scanner:
@@ -191,14 +191,14 @@ class _Scanner:
             ranges = _category(CATEGORIES[name])
             return ranges if char == "p" else _complement(ranges)
         if char == "c" and self.peek().isascii() and self.peek().isalpha():
-            return "\\x{:02x}".format(ord(self.take()) % 32)
+            return f"\\x{ord(self.take()) % 32:02x}"
         if char == "k" and self.peek() == "<":
             end = self.pattern.find(">", self.pos)
             if end < 0:
                 raise self.error("missing >")
             name = self.pattern[self.pos + 1 : end]
             self.pos = end + 1
-            return "(?P={})".format(_group_name(name))
+            return f"(?P={_group_name(name)})"
         if char.isascii() and char.isalpha() and char not in ECMA_LETTER_ESCAPES:
             # \a, \A, \Z, \z... are Python's, not ECMA 262's
             raise self.error("bad escape \\" + char)
@@ -219,7 +219,7 @@ class _Scanner:
             char = self.take()
             if char == "]":
                 body = _class_body(atoms)
-                return "[{}{}]".format("^" if negated else "", body)
+                return f"[{'^' if negated else ''}{body}]"
             if char == "\\":
                 atoms.append(self.escape())
             elif char == "-":
@@ -285,7 +285,7 @@ class _Scanner:
                 raise self.error("missing >")
             name = self.pattern[self.pos + 2 : end]
             self.pos = end + 1
-            return "(?P<{}>".format(_group_name(name))
+            return f"(?P<{_group_name(name)}>"
         # (?P<n>, (?#, (?i), (?>... are Python's
         raise self.error("unknown extension (" + self.pattern[self.pos : self.pos + 2])
 
