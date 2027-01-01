@@ -14,7 +14,7 @@ from datetime import date, datetime, timedelta, tzinfo
 from decimal import Decimal
 from urllib.parse import urljoin, urlparse
 
-from .ecma import ecma_regex
+from .ecma import ecma_regex, uses_lookbehind
 from .exceptions import ValidationError
 
 __all__ = []
@@ -443,7 +443,7 @@ def validate_regex(obj):
         ecma_regex(obj)
     except (re.error, TypeError) as error:
         raise ValidationError("{!r} is not a regex".format(obj), obj) from error
-    if re.search(r"(?<!\\)(?:\\\\)*\(\?<[=!]", obj):
+    if uses_lookbehind(obj):
         # lookbehind came to ECMA 262 in 2018, after the drafts
         raise ValidationError("{!r} is not an ECMA 262 regex".format(obj), obj)
     return obj

@@ -107,3 +107,59 @@ def test_pattern_and_pattern_properties_are_ecma(spec):
     with pytest.raises(ValidationError):
         load(schema, spec=spec).validate({"abc": "x"})
     assert load(schema, spec=spec).validate({"\xe9": "x"}) == {"\xe9": "x"}
+
+
+@pytest.mark.parametrize(
+    "pattern, text, found",
+    [
+        # ECMA 262 Annex B: a class escape at either end of "-" makes it literal
+        (r"^[+-\d]$", "/", False),
+        (r"^[+-\d]$", "-", True),
+        (r"^[+-\d]$", "5", True),
+        (r"^[.-\w]$", "/", False),
+        (r"^[\s-z]$", "-", True),
+        (r"^[\s-z]$", "y", False),
+        (r"^[\d-z]$", "-", True),
+        (r"^[\d-z]$", "5", True),
+        (r"^[a-c-e]$", "-", True),
+        (r"^[a-c-e]$", "d", False),
+        (r"^[--z]$", "a", True),
+        (r"^[a-]$", "-", True),
+    ],
+)
+def test_ranges_next_to_class_escapes(pattern, text, found):
+    assert bool(ecma_regex(pattern).search(text)) is found
+
+
+@pytest.mark.parametrize(
+    "name, inside",
+    [
+        ("Sc", "$"),
+        ("Pd", "-"),
+        ("Mn", "\u0301"),
+        ("Cc", "\x07"),
+        ("C", "\x07"),
+        ("Other", "\x07"),
+        ("Ps", "("),
+        ("Pe", ")"),
+        ("Sm", "+"),
+        ("So", "\xa9"),
+        ("Zl", "\u2028"),
+        ("Zp", "\u2029"),
+        ("LC", "a"),
+        ("Cased_Letter", "A"),
+        ("Control", "\x07"),
+        ("Math_Symbol", "+"),
+    ],
+)
+def test_every_general_category(name, inside):
+    assert ecma_regex(r"^\p{" + name + "}$").search(inside)
+
+
+def test_format_regex_accepts_lookbehind_syntax_inside_a_class():
+    assert validate_regex("[(?<=]") == "[(?<=]"
+    assert validate_regex(r"\(?<=") == r"\(?<="
+
+
+def test_a_group_name_python_rejects():
+    assert ecma_regex(r"^(?<$x>a)\k<$x>$").search("aa")

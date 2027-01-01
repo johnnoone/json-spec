@@ -19,7 +19,7 @@ import sys
 import unicodedata
 from functools import lru_cache
 
-__all__ = ["ecma_regex"]
+__all__ = ["ecma_regex", "uses_lookbehind"]
 
 MAX = sys.maxunicode
 
@@ -39,48 +39,39 @@ SPACE = [
 ]
 CLASSES = {"d": DIGIT, "w": WORD, "s": SPACE}
 
-#: general category names and aliases ECMA 262 accepts, with "digit"
-CATEGORIES = {
-    "L": "L",
-    "Letter": "L",
-    "Lu": "Lu",
-    "Uppercase_Letter": "Lu",
-    "Ll": "Ll",
-    "Lowercase_Letter": "Ll",
-    "Lt": "Lt",
-    "Titlecase_Letter": "Lt",
-    "Lm": "Lm",
-    "Modifier_Letter": "Lm",
-    "Lo": "Lo",
-    "Other_Letter": "Lo",
-    "M": "M",
-    "Mark": "M",
-    "N": "N",
-    "Number": "N",
-    "Nd": "Nd",
-    "Decimal_Number": "Nd",
-    "digit": "Nd",
-    "Nl": "Nl",
-    "Letter_Number": "Nl",
-    "No": "No",
-    "Other_Number": "No",
-    "P": "P",
-    "Punctuation": "P",
-    "S": "S",
-    "Symbol": "S",
-    "Z": "Z",
-    "Separator": "Z",
-    "Zs": "Zs",
-    "Space_Separator": "Zs",
-}
+#: Unicode General_Category values, short and long (UCD PropertyValueAliases)
+GENERAL_CATEGORIES = {
+    "C": "Other", "Cc": "Control", "Cf": "Format", "Cn": "Unassigned",
+    "Co": "Private_Use", "Cs": "Surrogate",
+    "L": "Letter", "LC": "Cased_Letter", "Ll": "Lowercase_Letter",
+    "Lm": "Modifier_Letter", "Lo": "Other_Letter", "Lt": "Titlecase_Letter",
+    "Lu": "Uppercase_Letter",
+    "M": "Mark", "Mc": "Spacing_Mark", "Me": "Enclosing_Mark", "Mn": "Nonspacing_Mark",
+    "N": "Number", "Nd": "Decimal_Number", "Nl": "Letter_Number", "No": "Other_Number",
+    "P": "Punctuation", "Pc": "Connector_Punctuation", "Pd": "Dash_Punctuation",
+    "Pe": "Close_Punctuation", "Pf": "Final_Punctuation", "Pi": "Initial_Punctuation",
+    "Po": "Other_Punctuation", "Ps": "Open_Punctuation",
+    "S": "Symbol", "Sc": "Currency_Symbol", "Sk": "Modifier_Symbol",
+    "Sm": "Math_Symbol", "So": "Other_Symbol",
+    "Z": "Separator", "Zl": "Line_Separator", "Zp": "Paragraph_Separator",
+    "Zs": "Space_Separator",
+}  # fmt: skip
+
+#: every name \\p{...} takes, to the categories it stands for
+CATEGORIES = {}
+for _code, _name in GENERAL_CATEGORIES.items():
+    _codes = ("Lu", "Ll", "Lt") if _code == "LC" else (_code,)
+    CATEGORIES[_code] = CATEGORIES[_name] = _codes
+CATEGORIES.update(Combining_Mark=("M",), cntrl=("Cc",), punct=("P",), digit=("Nd",))
 
 
 @lru_cache(maxsize=None)
-def _category(name):
-    """The code point ranges of a general category, or of its major class."""
+def _category(codes):
+    """The code point ranges of these general categories or major classes."""
     ranges, start = [], None
     for cp in range(MAX + 1):
-        inside = unicodedata.category(chr(cp)).startswith(name)
+        category = unicodedata.category(chr(cp))
+        inside = category in codes or category[0] in codes
         if inside and start is None:
             start = cp
         elif not inside and start is not None:
@@ -114,10 +105,44 @@ def _ranges(ranges):
     )
 
 
+DASH = object()
+
+
+def _class_body(atoms):
+    """Join the atoms of a class: "-" is a range only between two characters
+    (ECMA 262 Annex B); beside a class escape such as \\d it is itself."""
+    body, i = "", 0
+    while i < len(atoms):
+        atom = atoms[i]
+        if isinstance(atom, list):
+            body += _ranges(atom)
+            i += 1
+            continue
+        left = "\\-" if atom is DASH else atom
+        if (
+            i + 2 < len(atoms)
+            and atoms[i + 1] is DASH
+            and not isinstance(atoms[i + 2], list)
+        ):
+            right = "\\-" if atoms[i + 2] is DASH else atoms[i + 2]
+            body += left + "-" + right
+            i += 3
+            continue
+        body += left
+        i += 1
+    return body
+
+
+def _group_name(name):
+    """A Python group name for an ECMA one, which may hold "$"."""
+    return re.sub(r"[^\w]", lambda match: "_{:x}_".format(ord(match[0])), name)
+
+
 class _Scanner:
     def __init__(self, pattern):
         self.pattern = pattern
         self.pos = 0
+        self.lookbehind = False
 
     def error(self, message):
         return re.error(message, self.pattern, self.pos)
@@ -165,7 +190,7 @@ class _Scanner:
                 raise self.error("missing >")
             name = self.pattern[self.pos + 1 : end]
             self.pos = end + 1
-            return "(?P={})".format(name)
+            return "(?P={})".format(_group_name(name))
         return "\\" + char
 
     def klass(self):
@@ -176,21 +201,23 @@ class _Scanner:
         if self.peek() == "]":
             self.take()
             return "[\\s\\S]" if negated else "(?!)"
-        body = ""
+        atoms = []  # a character, DASH, or the ranges of a class escape
         while True:
             if self.pos >= len(self.pattern):
                 raise self.error("unterminated character set")
             char = self.take()
             if char == "]":
+                body = _class_body(atoms)
                 return "[{}{}]".format("^" if negated else "", body)
             if char == "\\":
-                escaped = self.escape()
-                body += escaped if isinstance(escaped, str) else _ranges(escaped)
-            elif char in "[&~|":
+                atoms.append(self.escape())
+            elif char == "-":
+                atoms.append(DASH)
+            elif char in "[&~|^":
                 # not special in ECMA; Python reads some pairs as set operators
-                body += "\\" + char
+                atoms.append("\\" + char)
             else:
-                body += char
+                atoms.append(char)
 
     def translate(self):
         output = ""
@@ -207,14 +234,21 @@ class _Scanner:
                 output += self.klass()
             elif char == "$":
                 output += "\\Z"
+            elif char == "(" and self.pattern.startswith(("?<=", "?<!"), self.pos):
+                self.lookbehind = True
+                output += char
             elif (
                 char == "("
                 and self.pattern.startswith("?<", self.pos)
                 and self.peek(2) not in "=!"
             ):
                 # a named group
-                self.pos += 2
-                output += "(?P<"
+                end = self.pattern.find(">", self.pos)
+                if end < 0:
+                    raise self.error("missing >")
+                name = self.pattern[self.pos + 2 : end]
+                self.pos = end + 1
+                output += "(?P<{}>".format(_group_name(name))
             else:
                 output += char
         return output
@@ -227,3 +261,10 @@ def ecma_regex(pattern):
     :raises re.error: the pattern is not a valid regular expression
     """
     return re.compile(_Scanner(pattern).translate())
+
+
+def uses_lookbehind(pattern):
+    """Tell if an ECMA 262 pattern holds a lookbehind, which came in 2018."""
+    scanner = _Scanner(pattern)
+    scanner.translate()
+    return scanner.lookbehind
