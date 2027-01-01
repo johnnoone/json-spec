@@ -7,7 +7,7 @@ JSON Patch operations as RFC 6902 defines them.
 
 import pytest
 
-from jsonspec.operations import Error, add
+from jsonspec.operations import Error, add, move
 
 
 @pytest.mark.parametrize("index", ["3", "5"])
@@ -20,3 +20,18 @@ def test_add_past_the_end_of_an_array_fails(index):
 def test_add_at_the_end_of_an_array():
     assert add({"foo": [1, 2]}, "/foo/2", 9) == {"foo": [1, 2, 9]}
     assert add({"foo": [1, 2]}, "/foo/-", 9) == {"foo": [1, 2, 9]}
+
+
+@pytest.mark.parametrize(
+    "dest, src",
+    [("/a/0/x", "/a/0"), ("/x", ""), ("/a/b", "/a")],
+)
+def test_move_into_a_child_fails(dest, src):
+    # RFC 6902, 4.4: from MUST NOT be a proper prefix of path
+    with pytest.raises(Error):
+        move({"a": [{"k": 1}, {"k": 2}]}, dest, src)
+
+
+def test_move_to_itself_and_to_a_sibling():
+    assert move({"a": {"b": 1}}, "/a", "/a") == {"a": {"b": 1}}
+    assert move({"a": 1, "ab": 2}, "/abc", "/a") == {"ab": 2, "abc": 1}

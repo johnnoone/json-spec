@@ -179,6 +179,13 @@ class Target:
 
         """
 
+        src_tokens, dest_tokens = Pointer(src).tokens, Pointer(dest).tokens
+        if (
+            len(src_tokens) < len(dest_tokens)
+            and dest_tokens[: len(src_tokens)] == src_tokens
+        ):
+            raise Error("cannot move {!r} into one of its children".format(src))
+
         doc = deepcopy(self.document)
 
         # delete
