@@ -14,7 +14,7 @@ from urllib.parse import urljoin
 
 from jsonspec.validators.exceptions import ValidationError
 from jsonspec.validators.pointer_util import pointer_join
-from jsonspec.validators.util import json_key, ref_uri, uncamel
+from jsonspec.validators.util import json_key, merge_defaults, ref_uri, uncamel
 
 from .bases import ReferenceValidator, Validator
 from .exceptions import CompilationError
@@ -309,9 +309,13 @@ class Draft04Validator(Validator):
         obj = validator.validate_enum(obj, pointer)
         obj = validator.validate_type(obj, pointer)
         obj = validator.validate_not(obj, pointer)
-        obj = validator.validate_all_of(obj, pointer)
-        obj = validator.validate_any_of(obj, pointer)
-        obj = validator.validate_one_of(obj, pointer)
+        # the subschemas check the data as given; the defaults they fill in
+        # join the result once this schema has checked it too
+        filled = [
+            validator.validate_all_of(obj, pointer),
+            validator.validate_any_of(obj, pointer),
+            validator.validate_one_of(obj, pointer),
+        ]
 
         if self.is_array(obj):
             obj = validator.validate_items(obj, pointer)
@@ -334,6 +338,9 @@ class Draft04Validator(Validator):
             obj = validator.validate_min_length(obj, pointer)
             obj = validator.validate_pattern(obj, pointer)
             obj = validator.validate_format(obj, pointer)
+
+        for defaults in filled:
+            obj = merge_defaults(obj, defaults)
 
         if validator.errors:
             raise ValidationError("multiple errors", obj, errors=validator.errors)
@@ -362,9 +369,10 @@ class Draft04Validator(Validator):
         return "default" in self.attrs
 
     def validate_all_of(self, obj, pointer=None):
+        filled = deepcopy(obj)
         for validator in self.attrs.get("all_of", []):
-            obj = validator(obj)
-        return obj
+            filled = merge_defaults(filled, validator(obj))
+        return filled
 
     def validate_any_of(self, obj, pointer=None):
         if "any_of" in self.attrs:

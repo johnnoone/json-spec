@@ -8,7 +8,7 @@ import ipaddress
 import logging
 import re
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping, MutableMapping, Sequence
 from copy import deepcopy
 from datetime import date, datetime, timedelta, tzinfo
 from decimal import Decimal
@@ -218,6 +218,21 @@ def json_key(obj):
     if isinstance(obj, Sequence):
         return ("array", tuple(json_key(element) for element in obj))
     return (type(obj).__name__, obj)
+
+
+def merge_defaults(obj, filled):
+    """Fill into ``obj`` the members ``filled`` has and ``obj`` lacks.
+
+    ``filled`` is ``obj`` as a subschema returned it, its defaults filled
+    in. The members ``obj`` already has keep their value.
+    """
+    if isinstance(obj, MutableMapping) and isinstance(filled, Mapping):
+        for key, value in filled.items():
+            if key not in obj:
+                obj[key] = value
+            else:
+                obj[key] = merge_defaults(obj[key], value)
+    return obj
 
 
 def uncamel(name):
