@@ -11,6 +11,7 @@ from collections.abc import Mapping
 from copy import deepcopy
 from decimal import Decimal
 from fractions import Fraction
+from math import isfinite
 from urllib.parse import urljoin
 
 from jsonspec.validators.ecma import ecma_regex
@@ -402,7 +403,10 @@ class Draft03Validator(Validator):
         if "divisible_by" in self.attrs:
             # exact at any magnitude, where Decimal runs out of precision
             factor = Fraction(str(self.attrs["divisible_by"]))
-            if Fraction(str(obj)) % factor != 0:
+            # an infinite or NaN float (json reads 1e400 so) is no multiple
+            if (isinstance(obj, float) and not isfinite(obj)) or Fraction(
+                str(obj)
+            ) % factor != 0:
                 self.fail(
                     "Not a multiple of {}".format(self.attrs["divisible_by"]),
                     obj,
