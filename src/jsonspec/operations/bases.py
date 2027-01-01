@@ -97,17 +97,20 @@ class Target:
             has the effect of appending the value to the sequence.
 
         """
+        if not Pointer(pointer).tokens:
+            # the value becomes the whole document
+            return Target(deepcopy(value))
         doc = deepcopy(self.document)
         parent, obj = None, doc
         try:
             for token in Pointer(pointer):
                 parent, obj = obj, token.extract(obj, bypass_ref=True)
-            else:
-                if isinstance(parent, MutableSequence):
-                    raise OutOfRange(parent)
-                if isinstance(parent, Mapping):
-                    raise OutOfBounds(parent)
-                raise Error("already setted")
+            # the target exists: the value goes before it, or replaces it
+            if isinstance(parent, MutableSequence):
+                raise OutOfRange(parent)
+            if isinstance(parent, Mapping):
+                raise OutOfBounds(parent)
+            raise Error("already setted")
         except (OutOfBounds, OutOfRange, LastElement) as error:
             if not token.last:
                 raise NonexistentTarget(obj)
@@ -129,6 +132,9 @@ class Target:
         :return: resolved document
         :rtype: Target
         """
+        if not Pointer(pointer).tokens:
+            # the value becomes the whole document
+            return Target(deepcopy(value))
         doc = deepcopy(self.document)
         parent, obj = None, doc
         try:

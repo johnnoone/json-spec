@@ -71,3 +71,13 @@ def test_expected_failures_log_nothing(caplog):
         with pytest.raises(ValidationError):
             load({"format": "email"}).validate("nobody")
     assert caplog.records == []
+
+
+@pytest.mark.parametrize("operation", ["add", "replace"])
+def test_add_and_replace_at_the_root_replace_the_document(operation):
+    # RFC 6902, 4.1 and 4.3
+    from jsonspec import operations
+
+    document = {"a": 1}
+    assert getattr(operations, operation)(document, "", {"b": 2}) == {"b": 2}
+    assert document == {"a": 1}
