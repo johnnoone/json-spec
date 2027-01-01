@@ -88,7 +88,10 @@ class Context:
             obj = token.extract(obj, bypass_ref=True)
             reference = ref(obj)
             if reference and not token.last:
-                obj = fetcher.resolve(reference)
+                # relative to the ids around it; its target is the new base
+                target = urljoin(base, reference)
+                obj = fetcher.resolve(target)
+                base = target.partition("#")[0] or base
         return obj, (None if base == scope else base)
 
 

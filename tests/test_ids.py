@@ -167,3 +167,24 @@ def test_the_draft_04_core_id_example():
     assert load(schema).validate({"x": 1})
     with pytest.raises(ValidationError):
         load(schema).validate({"x": "s"})
+
+
+def test_a_ref_on_the_way_is_followed_from_its_base():
+    provider = {
+        "http://x.test/other.json": {
+            "definitions": {"i": {"type": "integer"}, "k": {"$ref": "#/definitions/i"}}
+        }
+    }
+    schema = {
+        "definitions": {"a": {"$ref": "other.json"}},
+        "properties": {
+            "x": {"$ref": "#/definitions/a/definitions/i"},
+            "y": {"$ref": "#/definitions/a/definitions/k"},
+        },
+    }
+    validator = load(schema, uri="http://x.test/root.json", provider=provider)
+    assert validator.validate({"x": 1, "y": 2})
+    with pytest.raises(ValidationError):
+        validator.validate({"x": "s"})
+    with pytest.raises(ValidationError):
+        validator.validate({"y": "s"})

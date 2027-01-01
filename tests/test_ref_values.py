@@ -5,7 +5,6 @@ tests.test_ref_values
 Only a string $ref is a reference, and a reference must lead somewhere.
 """
 
-
 from jsonspec.pointer import extract
 from jsonspec.reference import resolve
 from jsonspec.validators import load
