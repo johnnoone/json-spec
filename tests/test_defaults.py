@@ -65,3 +65,35 @@ def test_nested_defaults_merge():
         "properties": {"a": {"properties": {"y": {"default": 2}}}},
     }
     assert load(schema).validate({"a": {}}) == {"a": {"x": 1, "y": 2}}
+
+
+@pytest.mark.parametrize(
+    "schema, data, expected",
+    [
+        (
+            {"allOf": [{"items": {"properties": {"a": {"default": 1}}}}]},
+            [{}],
+            [{"a": 1}],
+        ),
+        (
+            {
+                "allOf": [
+                    {
+                        "properties": {
+                            "l": {"items": {"properties": {"a": {"default": 1}}}}
+                        }
+                    }
+                ]
+            },
+            {"l": [{}]},
+            {"l": [{"a": 1}]},
+        ),
+        (
+            {"anyOf": [{"items": {"properties": {"a": {"default": 1}}}}]},
+            [{}, {}],
+            [{"a": 1}, {"a": 1}],
+        ),
+    ],
+)
+def test_defaults_inside_array_items_are_kept(schema, data, expected):
+    assert load(schema).validate(data) == expected

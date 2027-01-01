@@ -8,7 +8,7 @@ import ipaddress
 import logging
 import re
 import time
-from collections.abc import Mapping, MutableMapping, Sequence
+from collections.abc import Mapping, MutableMapping, MutableSequence, Sequence
 from copy import deepcopy
 from datetime import date, datetime, timedelta, tzinfo
 from decimal import Decimal
@@ -232,6 +232,14 @@ def merge_defaults(obj, filled):
                 obj[key] = value
             else:
                 obj[key] = merge_defaults(obj[key], value)
+    elif (
+        isinstance(obj, MutableSequence)
+        and isinstance(filled, Sequence)
+        and not isinstance(filled, str)
+        and len(obj) == len(filled)
+    ):
+        for i, value in enumerate(filled):
+            obj[i] = merge_defaults(obj[i], value)
     return obj
 
 
