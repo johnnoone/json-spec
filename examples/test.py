@@ -1,6 +1,7 @@
-from json import schema
-from jsonspec.validators.exceptions import ValidationError
 import os
+from json import schema
+
+from jsonspec.validators.exceptions import ValidationError
 
 here = os.path.dirname(os.path.abspath(__file__))
 

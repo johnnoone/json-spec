@@ -10,10 +10,10 @@ import os
 import stat
 import sys
 from functools import wraps
+from importlib.metadata import entry_points as load_entry_points
 from textwrap import dedent
 
 from jsonspec import driver
-from importlib.metadata import entry_points as load_entry_points
 
 try:
     from termcolor import colored
@@ -252,7 +252,7 @@ class AddCommand(Command):
             return driver.dumps(response, indent=args.indent)
         except Error as error:
             raise Exception(error)
-        except ParseError as error:
+        except ParseError:
             raise Exception("{} is not a valid pointer".format(args.pointer))
 
 
@@ -287,9 +287,9 @@ class CheckCommand(Command):
                 return "It validates"
             else:
                 raise Exception("It does not validate")
-        except Error as error:
+        except Error:
             raise Exception("It does not validate")
-        except ParseError as error:
+        except ParseError:
             raise Exception("{} is not a valid pointer".format(args.pointer))
 
 
@@ -325,7 +325,7 @@ class CopyCommand(Command):
             return driver.dumps(response, indent=args.indent)
         except Error as error:
             raise Exception(error)
-        except ParseError as error:
+        except ParseError:
             raise Exception("{} is not a valid pointer".format(args.pointer))
 
 
@@ -395,7 +395,7 @@ class MoveCommand(Command):
             return driver.dumps(response, indent=args.indent)
         except Error as error:
             raise Exception(error)
-        except ParseError as error:
+        except ParseError:
             raise Exception("{} is not a valid pointer".format(args.pointer))
 
 
@@ -465,7 +465,7 @@ class ReplaceCommand(Command):
             return driver.dumps(response, indent=args.indent)
         except Error as error:
             raise Exception(error)
-        except ParseError as error:
+        except ParseError:
             raise Exception("{} is not a valid pointer".format(args.pointer))
 
 

@@ -18,6 +18,9 @@ __all__ = [
     "LastElement",
     "OutOfBounds",
     "OutOfRange",
+    "ParseError",
+    "UnstagedError",
+    "WrongType",
 ]  # noqa
 
 import logging

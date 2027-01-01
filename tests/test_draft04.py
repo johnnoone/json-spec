@@ -7,7 +7,6 @@ Test against `Common test suite`_.
 .. _`Common test suite`:: https://github.com/json-schema/JSON-Schema-Test-Suite
 """
 
-import io
 import logging
 import os
 from pathlib import Path

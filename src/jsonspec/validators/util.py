@@ -335,9 +335,9 @@ def validate_regex(obj):
     import re
 
     try:
-        patt = re.compile(obj)
-    except:
-        raise ValidationError("Not a regex", obj)
+        re.compile(obj)
+    except Exception as error:
+        raise ValidationError("Not a regex", obj) from error
     return obj
 
 

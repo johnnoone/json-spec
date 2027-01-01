@@ -6,7 +6,6 @@ jsonspec.validators.formats
 
 import logging
 from functools import partial
-
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import entry_points as load_entry_points
 
@@ -90,7 +89,7 @@ class FormatRegistry:
                 if entrypoint.name == name:
                     self.loaded[name] = entrypoint.load()
                     return self.loaded[name]
-            except PackageNotFoundError as error:
+            except PackageNotFoundError:
                 pass
 
         if error:
