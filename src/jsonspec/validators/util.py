@@ -22,9 +22,25 @@ number_types = (int, float, Decimal)
 
 logger = logging.getLogger(__name__)
 
-HOSTNAME_TOKENS = re.compile(r"(?!-)[a-z\d-]{1,63}(?<!-)$", re.IGNORECASE)
-HOSTNAME_LAST_TOKEN = re.compile(r"[a-z]+$", re.IGNORECASE)
+HOSTNAME_TOKENS = re.compile(r"(?!-)[a-z0-9-]{1,63}(?<!-)\Z", re.IGNORECASE | re.ASCII)
 EMAIL = re.compile(r"[^@]+@[^@]+\.[^@]+")
+
+# RFC 3339, section 5.6
+_DATE = r"(?P<year>[0-9]{4})-(?P<month>[0-9]{2})-(?P<day>[0-9]{2})"
+_TIME = r"(?P<hour>[0-9]{2}):(?P<minute>[0-9]{2}):(?P<second>[0-9]{2})"
+_OFFSET = (
+    r"(?:[Zz]|(?P<sign>[+-])(?P<offset_hour>[0-9]{2}):(?P<offset_minute>[0-9]{2}))"
+)
+FULL_DATE = re.compile(_DATE + r"\Z")
+PARTIAL_TIME = re.compile(_TIME + r"\Z")
+DATE_TIME = re.compile(_DATE + "[Tt]" + _TIME + r"(?:\.[0-9]+)?" + _OFFSET + r"\Z")
+UTC_DATE_TIME = re.compile(_DATE + "[Tt]" + _TIME + r"(?:\.[0-9]+)?[Zz]\Z")
+
+# RFC 3986, section 3: a scheme, then only unreserved, reserved or
+# percent-encoded characters
+URI = re.compile(
+    r"[A-Za-z][A-Za-z0-9+.-]*:(?:[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=-]|%[0-9A-Fa-f]{2})*\Z"
+)
 
 CSS_COLORS = set(
     [
@@ -272,43 +288,69 @@ def validate_css_color(obj):
     return obj
 
 
-def validate_rfc3339_datetime(obj):
+def _match(pattern, obj):
+    return pattern.match(obj) if isinstance(obj, str) else None
+
+
+def _valid_date(match):
     try:
-        rfc3339_to_datetime(obj)
+        date(int(match["year"]), int(match["month"]), int(match["day"]))
     except ValueError:
-        raise ValidationError("{!r} is not a valid datetime", obj)
+        return False
+    return True
+
+
+def _valid_time(match):
+    """Tells if the time of ``match`` exists, leap seconds included."""
+    hour, minute, second = (
+        int(match["hour"]),
+        int(match["minute"]),
+        int(match["second"]),
+    )
+    offset = 0
+    if match.re.groupindex.get("sign") and match["sign"]:
+        offset_hour, offset_minute = (
+            int(match["offset_hour"]),
+            int(match["offset_minute"]),
+        )
+        if offset_hour > 23 or offset_minute > 59:
+            return False
+        offset = (offset_hour * 60 + offset_minute) * (
+            1 if match["sign"] == "+" else -1
+        )
+    if hour > 23 or minute > 59 or second > 60:
+        return False
+    if second == 60:
+        # a leap second ends a UTC day
+        return (hour * 60 + minute - offset) % (24 * 60) == 23 * 60 + 59
+    return True
+
+
+def validate_rfc3339_datetime(obj):
+    match = _match(DATE_TIME, obj)
+    if not (match and _valid_date(match) and _valid_time(match)):
+        raise ValidationError("{!r} is not a valid datetime".format(obj), obj)
     return obj
 
 
 def validate_utc_datetime(obj):
-    if not obj.endswith("Z"):
-        raise ValidationError("{!r} is not a valid datetime", obj)
-    obj = obj[:-1]
-    if "." in obj:
-        obj, milli = obj.split(".", 1)
-        if not milli.isdigit():
-            raise ValidationError("{!r} is not a valid datetime", obj)
-
-    try:
-        time.strptime(obj, "%Y-%m-%dT%H:%M:%S")
-    except ValueError:
-        raise ValidationError("{!r} is not a valid datetime", obj)
+    match = _match(UTC_DATE_TIME, obj)
+    if not (match and _valid_date(match) and _valid_time(match)):
+        raise ValidationError("{!r} is not a valid datetime".format(obj), obj)
     return obj
 
 
 def validate_utc_date(obj):
-    try:
-        time.strptime(obj, "%Y-%m-%d")
-    except (TypeError, ValueError):
-        raise ValidationError("{!r} is not a valid date", obj)
+    match = _match(FULL_DATE, obj)
+    if not (match and _valid_date(match)):
+        raise ValidationError("{!r} is not a valid date".format(obj), obj)
     return obj
 
 
 def validate_utc_time(obj):
-    try:
-        time.strptime(obj, "%H:%M:%S")
-    except (TypeError, ValueError):
-        raise ValidationError("{!r} is not a valid time", obj)
+    match = _match(PARTIAL_TIME, obj)
+    if not (match and _valid_time(match) and match["second"] != "60"):
+        raise ValidationError("{!r} is not a valid time".format(obj), obj)
     return obj
 
 
@@ -323,24 +365,31 @@ def validate_utc_millisec(obj):
 
 
 def validate_email(obj):
-    if not EMAIL.match(obj):
-        raise ValidationError("{!r} is not defined")
+    local = obj.rpartition("@")[0] if isinstance(obj, str) else ""
+    quoted = len(local) > 1 and local.startswith('"') and local.endswith('"')
+    if (
+        not EMAIL.match(obj)
+        or not quoted
+        and (local.startswith(".") or local.endswith(".") or ".." in local)
+    ):
+        raise ValidationError("{!r} is not a valid email".format(obj), obj)
     return obj
 
 
 def validate_hostname(obj):
     try:
         host = deepcopy(obj)
-        if len(host) > 255:
+        if not host or len(host) > 255:
             raise ValueError
         if host[-1] == ".":
             host = host[:-1]
         tokens = host.split(".")
         if not all(HOSTNAME_TOKENS.match(x) for x in tokens):
             raise ValueError
-        if not HOSTNAME_LAST_TOKEN.search(tokens[-1]):
+        if tokens[-1].isdigit():
+            # a top-level label is never all digits (RFC 3696, section 2)
             raise ValueError
-    except ValueError:
+    except (TypeError, ValueError):
         raise ValidationError("{!r} is not a valid hostname".format(obj))
     return obj
 
@@ -357,6 +406,9 @@ def validate_ipv4(obj):
 def validate_ipv6(obj):
     try:
         obj = str(obj)
+        if "%" in obj:
+            # a zone id qualifies an address, it is not part of it
+            raise ipaddress.AddressValueError(obj)
         ipaddress.IPv6Address(obj)
     except (ipaddress.AddressValueError, ipaddress.NetmaskValueError):
         raise ValidationError("{!r} does not appear to be an IPv6 address".format(obj))
@@ -376,10 +428,9 @@ def validate_regex(obj):
 
 def validate_uri(obj):
     try:
-        if ":" not in obj:
-            raise ValueError("missing scheme")
+        if not _match(URI, obj):
+            raise ValueError("not an absolute uri")
         urlparse(obj)
-    except Exception as error:
-        logger.exception(error)
-        raise ValidationError("{!r} is not an uri".format(obj))
+    except ValueError as error:
+        raise ValidationError("{!r} is not an uri".format(obj), obj) from error
     return obj

@@ -25,12 +25,6 @@ SPECS = {
 # Cases jsonspec does not pass yet, by (draft, file, group, test).
 # The marks are strict: a case that starts passing fails the run until it
 # leaves this table.
-FORMAT_DATE_TIME = "date-time format rejects valid RFC 3339 and accepts invalid"
-FORMAT_DATE = "date format accepts non-padded dates"
-FORMAT_EMAIL = "email format accepts misplaced dots"
-FORMAT_HOSTNAME = "hostname format rejects labels ending with a digit"
-FORMAT_IPV6 = "ipv6 format accepts a zone id"
-FORMAT_URI = "uri format accepts spaces and bad schemes"
 REGEX = "patterns follow Python re, not ECMA 262"
 
 # fmt: off
@@ -70,37 +64,6 @@ KNOWN_FAILURES = {
     ('draft4', 'optional/ecmascript-regex.json', 'patternProperties with non-ASCII digits', 'ascii digits'): REGEX,
     ('draft4', 'optional/ecmascript-regex.json', 'patternProperties with non-ASCII digits', 'ascii non-digits'): REGEX,
     ('draft4', 'optional/ecmascript-regex.json', 'patternProperties with non-ASCII digits', 'non-ascii digits (BENGALI DIGIT FOUR, BENGALI DIGIT TWO)'): REGEX,
-    # date-time format rejects valid RFC 3339 and accepts invalid
-    ('draft3', 'optional/format/date-time.json', 'validation of date-time strings', 'case-insensitive T and Z'): FORMAT_DATE_TIME,
-    ('draft3', 'optional/format/date-time.json', 'validation of date-time strings', 'invalid non-padded month dates'): FORMAT_DATE_TIME,
-    ('draft3', 'optional/format/date-time.json', 'validation of date-time strings', 'invalid non-padded day dates'): FORMAT_DATE_TIME,
-    ('draft4', 'optional/format/date-time.json', 'validation of date-time strings', 'a valid date-time string with plus offset'): FORMAT_DATE_TIME,
-    ('draft4', 'optional/format/date-time.json', 'validation of date-time strings', 'a valid date-time string with minus offset'): FORMAT_DATE_TIME,
-    ('draft4', 'optional/format/date-time.json', 'validation of date-time strings', 'a valid date-time with a leap second, UTC'): FORMAT_DATE_TIME,
-    ('draft4', 'optional/format/date-time.json', 'validation of date-time strings', 'a valid date-time with a leap second, with minus offset'): FORMAT_DATE_TIME,
-    ('draft4', 'optional/format/date-time.json', 'validation of date-time strings', 'case-insensitive T and Z'): FORMAT_DATE_TIME,
-    ('draft4', 'optional/format/date-time.json', 'validation of date-time strings', 'invalid non-padded month dates'): FORMAT_DATE_TIME,
-    ('draft4', 'optional/format/date-time.json', 'validation of date-time strings', 'invalid non-padded day dates'): FORMAT_DATE_TIME,
-    ('draft4', 'optional/format/date-time.json', 'validation of date-time strings', "invalid non-ASCII '৪' (a Bengali 4) in date portion"): FORMAT_DATE_TIME,
-    ('draft4', 'optional/format/date-time.json', 'validation of date-time strings', "invalid non-ASCII '৪' (a Bengali 4) in time portion"): FORMAT_DATE_TIME,
-    # date format accepts non-padded dates
-    ('draft3', 'optional/format/date.json', 'validation of date strings', 'invalidates non-padded month dates'): FORMAT_DATE,
-    ('draft3', 'optional/format/date.json', 'validation of date strings', 'invalidates non-padded day dates'): FORMAT_DATE,
-    # email format accepts misplaced dots
-    ('draft3', 'optional/format/email.json', 'validation of e-mail addresses', 'dot before local part is not valid'): FORMAT_EMAIL,
-    ('draft3', 'optional/format/email.json', 'validation of e-mail addresses', 'dot after local part is not valid'): FORMAT_EMAIL,
-    ('draft3', 'optional/format/email.json', 'validation of e-mail addresses', 'two subsequent dots inside local part are not valid'): FORMAT_EMAIL,
-    ('draft4', 'optional/format/email.json', 'validation of e-mail addresses', 'dot before local part is not valid'): FORMAT_EMAIL,
-    ('draft4', 'optional/format/email.json', 'validation of e-mail addresses', 'dot after local part is not valid'): FORMAT_EMAIL,
-    ('draft4', 'optional/format/email.json', 'validation of e-mail addresses', 'two subsequent dots inside local part are not valid'): FORMAT_EMAIL,
-    # hostname format rejects labels ending with a digit
-    ('draft4', 'optional/format/hostname.json', 'validation of host names', 'single label ending with digit'): FORMAT_HOSTNAME,
-    # ipv6 format accepts a zone id
-    ('draft4', 'optional/format/ipv6.json', 'validation of IPv6 addresses', 'zone id is not a part of ipv6 address'): FORMAT_IPV6,
-    # uri format accepts spaces and bad schemes
-    ('draft4', 'optional/format/uri.json', 'validation of URIs', 'an invalid URI with spaces'): FORMAT_URI,
-    ('draft4', 'optional/format/uri.json', 'validation of URIs', 'an invalid URI with spaces and missing scheme'): FORMAT_URI,
-    ('draft4', 'optional/format/uri.json', 'validation of URIs', 'an invalid URI with comma in scheme'): FORMAT_URI,
 }
 # fmt: on
 

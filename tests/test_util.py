@@ -47,12 +47,18 @@ def test_rfc3339():
 
 
 def test_rfc3339_datetime():
-    validate_rfc3339_datetime("1985-04-12T23:20:50.52")
-    validate_rfc3339_datetime("1985-04-12")
-    validate_rfc3339_datetime("1985-04-12T23:20:50.52Z+01:30")
+    validate_rfc3339_datetime("1985-04-12T23:20:50.52Z")
+    validate_rfc3339_datetime("1985-04-12T23:20:50.52+01:30")
 
-    with pytest.raises(ValidationError):
-        validate_rfc3339_datetime("example.com")
+    # a date-time has a time, and the time has an offset (RFC 3339)
+    for value in [
+        "example.com",
+        "1985-04-12",
+        "1985-04-12T23:20:50.52",
+        "1985-04-12T23:20:50.52Z+01:30",
+    ]:
+        with pytest.raises(ValidationError):
+            validate_rfc3339_datetime(value)
 
 
 def test_utc_datetime():

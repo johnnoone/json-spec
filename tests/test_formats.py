@@ -1,0 +1,115 @@
+"""
+tests.test_formats
+~~~~~~~~~~~~~~~~~~
+
+The format validators follow the RFCs they name.
+"""
+
+import pytest
+
+from jsonspec.validators.exceptions import ValidationError
+from jsonspec.validators.util import (
+    validate_email,
+    validate_hostname,
+    validate_ipv6,
+    validate_rfc3339_datetime,
+    validate_uri,
+    validate_utc_date,
+    validate_utc_datetime,
+    validate_utc_time,
+)
+
+CASES = {
+    validate_rfc3339_datetime: (
+        [
+            "1963-06-19T08:30:06.283185Z",
+            "1963-06-19t08:30:06.283185z",
+            "1937-01-01T12:00:27.87+00:20",
+            "1990-12-31T15:59:50.123-08:00",
+            "1998-12-31T23:59:60Z",
+            "1998-12-31T15:59:60.123-08:00",
+            "2000-02-29T00:00:00Z",
+        ],
+        [
+            "1963-6-19T08:30:06.283185Z",
+            "1963-06-1T08:30:06.283185Z",
+            "1963-06-1\u09eaT00:00:00Z",
+            "1963-06-11T0\u09ea:00:00Z",
+            "1998-12-31T22:59:60Z",
+            "1998-12-31T23:58:60Z",
+            "1990-02-31T15:59:59.123-08:00",
+            "1990-12-31T15:59:59-24:00",
+            "1963-06-19T08:30:06",
+            "1963-06-19",
+            "1985-04-12T23:20:50.52Z+01:30",
+            "2001-02-29T00:00:00Z",
+            "",
+            42,
+        ],
+    ),
+    validate_utc_datetime: (
+        ["1985-04-12T23:20:50Z", "1985-04-12t23:20:50.12z"],
+        [
+            "1963-6-19T08:30:06Z",
+            "1963-06-1T08:30:06Z",
+            "1963-06-19T08:30:06+01:00",
+            "1963-06-1\u09eaT00:00:00Z",
+            "1985-04-12T25:20:50Z",
+        ],
+    ),
+    validate_utc_date: (
+        ["2015-12-12", "2020-02-29"],
+        ["1998-1-20", "1998-01-1", "1998-02-30", "2015-12-1\u09ea", "15679", 15679],
+    ),
+    validate_utc_time: (
+        ["12:12:12", "00:00:00", "23:59:59"],
+        ["1:12:12", "12:1:12", "24:00:00", "12:60:00", "1\u09ea:12:12", 15679],
+    ),
+    validate_email: (
+        ["nobody@example.com", "te.st@example.com", '"te..st"@example.com'],
+        [".test@example.com", "test.@example.com", "te..st@example.com"],
+    ),
+    validate_hostname: (
+        ["hostnam3", "example.com", "a1.example.com", "xn--4gbwdl.xn--wgbh1c"],
+        ["", "127.0.0.1", "ex\u09eample.com", "\u212aelvin.com", "a_b.com"],
+    ),
+    validate_ipv6: (
+        ["::1", "fe80::a"],
+        ["fe80::a%eth1", "fe80::a%1"],
+    ),
+    validate_uri: (
+        [
+            "http://foo.bar/?baz=qux#quux",
+            "urn:oasis:names:specification:docbook:dtd:xml:4.1.2",
+            "ldap://[2001:db8::7]/c=GB?objectClass?one",
+            "http://foo.bar/?q=Test%20URL-encoded%20stuff",
+            "tel:+1-816-555-1212",
+        ],
+        [
+            "http:// shouldfail.com",
+            ":// should fail",
+            "bar,baz:foo",
+            "//foo.bar",
+            "http://a/%zz",
+        ],
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "validator, value",
+    [(v, value) for v, (valid, _) in CASES.items() for value in valid],
+    ids=lambda x: getattr(x, "__name__", repr(x)),
+)
+def test_valid(validator, value):
+    assert validator(value) == value
+
+
+@pytest.mark.parametrize(
+    "validator, value",
+    [(v, value) for v, (_, invalid) in CASES.items() for value in invalid],
+    ids=lambda x: getattr(x, "__name__", repr(x)),
+)
+def test_invalid(validator, value):
+    with pytest.raises(ValidationError):
+        validator(value)
