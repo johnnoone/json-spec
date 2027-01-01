@@ -12,6 +12,7 @@ from urllib.parse import urljoin
 from jsonspec.pointer import DocumentPointer
 from jsonspec.pointer.exceptions import ExtractError
 from jsonspec.reference import LocalRegistry
+from jsonspec.reference.exceptions import NotFound
 from jsonspec.reference.util import ref
 
 from .exceptions import CompilationError
@@ -62,8 +63,10 @@ class Context:
 
             logger.debug("resolve outside %s", pointer)
             return self.factory(schema, pointer, self.spec, index=index, scope=scope)
-        except ExtractError as error:
-            raise CompilationError({}, error)
+        except (ExtractError, NotFound) as error:
+            raise CompilationError(
+                "cannot resolve {!r}: {}".format(str(pointer), error)
+            ) from error
 
     def extract(self, dp):
         """The schema ``dp`` points to, and its scope if an id changed it.
