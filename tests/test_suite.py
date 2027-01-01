@@ -29,7 +29,6 @@ SPECS = {
 # run until it leaves the table.
 BIGNUM = "Python reads JSON numbers as floats: distinct decimals collapse"
 DRAFT3_DATE_TIME = "draft-03 date-time takes UTC only"
-EMAIL = "email takes non-ASCII and wants a dotted domain"
 HOSTNAME = "hostname takes a trailing dot"
 URI = "uri takes any port, brackets in a path and a bare IPv6 host"
 
@@ -38,14 +37,6 @@ KNOWN_FAILURES = {
     ('draft3', 'format-date-time.json', 'validation of date-time strings', 'a valid date-time string with plus offset'): DRAFT3_DATE_TIME,
     ('draft3', 'format-date-time.json', 'validation of date-time strings', 'a valid date-time string with minus offset'): DRAFT3_DATE_TIME,
     ('draft3', 'format-date-time.json', 'validation of date-time strings', 'a valid date-time with a leap second, with minus offset'): DRAFT3_DATE_TIME,
-    ('draft3', 'format-email.json', 'validation of e-mail addresses', 'a non-ASCII character in the local part is not valid'): EMAIL,
-    ('draft3', 'format-email.json', 'validation of e-mail addresses', 'a non-ASCII character in the domain is not valid'): EMAIL,
-    ('draft3', 'format-email.json', 'validation of e-mail addresses', 'a non-ASCII character in a quoted pair is not valid'): EMAIL,
-    ('draft3', 'format-email.json', 'validation of e-mail addresses', 'a single-label domain is valid'): EMAIL,
-    ('draft4', 'format-email.json', 'validation of e-mail addresses', 'a non-ASCII character in the local part is not valid'): EMAIL,
-    ('draft4', 'format-email.json', 'validation of e-mail addresses', 'a non-ASCII character in the domain is not valid'): EMAIL,
-    ('draft4', 'format-email.json', 'validation of e-mail addresses', 'a non-ASCII character in a quoted pair is not valid'): EMAIL,
-    ('draft4', 'format-email.json', 'validation of e-mail addresses', 'a single-label domain is valid'): EMAIL,
     ('draft3', 'format-host-name.json', 'validation of host names', 'trailing dot'): HOSTNAME,
     ('draft4', 'format-hostname.json', 'validation of host names', 'trailing dot'): HOSTNAME,
     ('draft3', 'format-uri.json', 'validation of URIs', 'non-numeric port is invalid'): URI,

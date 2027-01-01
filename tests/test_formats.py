@@ -127,6 +127,14 @@ def test_invalid(validator, value):
         "a(b)@c.d",
         "a@b!c.d",
         'a"b@c.d',
+        # email is ASCII: non-ASCII is idn-email, which came with draft 7
+        "j\xf6rg@b\xfccher.de",
+        "a@\xe9.org",
+        '"test\\\xa9"@iana.org',
+        "a\tb@iana.org",
+        "\x7f@iana.org",
+        "test@iana.org.",
+        "test@[1.2.3.4",
     ],
 )
 def test_more_invalid_emails(address):
@@ -141,8 +149,11 @@ def test_more_invalid_emails(address):
         "first.last+tag@example.com",
         '"a b"@c.d',
         '"a\\"b"@c.d',
-        "j\xf6rg@b\xfccher.de",
         "a@[192.0.2.1]",
+        "test@io",
+        '" "@iana.org',
+        '""@iana.org',
+        "a@[IPv6:::1]",
     ],
 )
 def test_more_valid_emails(address):

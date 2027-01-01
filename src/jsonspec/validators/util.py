@@ -25,13 +25,15 @@ number_types = (int, float, Decimal)
 logger = logging.getLogger(__name__)
 
 HOSTNAME_TOKENS = re.compile(r"(?!-)[a-z0-9-]{1,63}(?<!-)\Z", re.IGNORECASE | re.ASCII)
-# RFC 5322, section 3.4.1 addr-spec; RFC 6531 lets atext be non-ASCII
-_ATEXT = "[A-Za-z0-9!#$%&'*+/=?^_`{|}~\u0080-\U0010ffff-]"
+# RFC 5322, section 3.4.1 addr-spec, in ASCII: a non-ASCII address is an
+# idn-email, a format draft 7 brought
+_ATEXT = "[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]"
 _DOT_ATOM = "{0}+(?:\\.{0}+)*".format(_ATEXT)
-_QUOTED = r'"(?:[^"\\\r\n]|\\.)*"'
+_QUOTED = r'"(?:[\x20\x21\x23-\x5b\x5d-\x7e]|\\[\x20-\x7e])*"'
+_LABEL = "[A-Za-z0-9-]+"
 EMAIL = re.compile(
-    "(?:{0}|{1})@(?:{2}+(?:\\.{2}+)+|\\[[^\\[\\]\\\\\\s]*\\])\\Z".format(
-        _DOT_ATOM, _QUOTED, "[A-Za-z0-9\u0080-\U0010ffff-]"
+    "(?:{0}|{1})@(?:{2}(?:\\.{2})*|\\[[\x21-\x5a\x5e-\x7e]*\\])\\Z".format(
+        _DOT_ATOM, _QUOTED, _LABEL
     )
 )
 
