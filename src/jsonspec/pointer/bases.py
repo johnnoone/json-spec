@@ -117,7 +117,7 @@ class Pointer:
                 token.last = False
                 tokens.append(token)
             except ValueError:
-                raise ParseError("pointer must start with / or int", pointer)
+                raise ParseError(pointer, "pointer must start with / or int")
 
         if _:
             for part in children.split("/"):
