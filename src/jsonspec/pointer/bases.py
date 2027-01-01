@@ -263,7 +263,7 @@ class ChildToken(PointerToken):
         if self in obj:
             return obj[self]
 
-        if self.isdigit():
+        if ARRAY_INDEX.fullmatch(self):
             key = int(self)
             if key in obj:
                 return obj[key]
@@ -273,7 +273,7 @@ class ChildToken(PointerToken):
     def extract_sequence(self, obj):
         if self == "-":
             raise LastElement(obj, "last element is needed")
-        if not self.isdigit():
+        if not ARRAY_INDEX.fullmatch(self):
             raise WrongType(obj, "{!r} does not apply for sequence".format(str(self)))
         try:
             return obj[int(self)]

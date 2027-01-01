@@ -7,7 +7,21 @@ JSON Pointer as RFC 6901 defines it.
 
 import pytest
 
-from jsonspec.pointer import ParseError, Pointer
+from jsonspec.pointer import ExtractError, ParseError, Pointer, extract
+
+
+@pytest.mark.parametrize(
+    "token", ["01", "00", "-1", "+1", "1.0", "\u0661", "\xb2", " 1"]
+)
+def test_array_indexes_are_ascii_without_leading_zeros(token):
+    # RFC 6901, section 4: array-index = %x30 / ( %x31-39 *(%x30-39) )
+    with pytest.raises(ExtractError):
+        extract(["a", "b", "c"], "/" + token)
+
+
+def test_array_index_zero_and_ten():
+    assert extract(list(range(11)), "/0") == 0
+    assert extract(list(range(11)), "/10") == 10
 
 
 @pytest.mark.parametrize("pointer", ["/~2", "/~", "/a~", "/~a"])
