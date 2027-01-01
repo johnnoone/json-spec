@@ -86,11 +86,16 @@ class FilesystemProvider(Provider):
             baz/
                 quux.json   -> my:pref:baz/quux#
 
+    A prefix that does not end with its separator gets one: ``:`` after a
+    name such as ``my:pref``, ``/`` after a URL such as ``http://x/schemas``.
     """
 
     def __init__(self, directory, prefix=None, aliases=None):
         self.directory = directory
-        self.prefix = prefix or ""
+        prefix = prefix or ""
+        if prefix and prefix[-1] not in ":/#":
+            prefix += "/" if "/" in prefix else ":"
+        self.prefix = prefix
         self.loaded = False
         self.aliases = aliases or {}
 
