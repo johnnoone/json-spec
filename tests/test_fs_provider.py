@@ -82,3 +82,9 @@ def test_other_json_files_do_not_break_the_provider(tmp_path):
     assert provider["p:ok"] == {"d": 4}
     assert provider["p:list"] == [1, 2]
     assert provider["p:draft-x"] == {"c": 3}
+
+
+@pytest.mark.parametrize("prefix, name", [("x.", "x.s"), ("x-", "x-s"), ("x_", "x_s")])
+def test_a_prefix_ending_in_punctuation_is_kept(tmp_path, prefix, name):
+    _tree(tmp_path, {"s.json": {"a": 1}})
+    assert FilesystemProvider(str(tmp_path), prefix)[name] == {"a": 1}
