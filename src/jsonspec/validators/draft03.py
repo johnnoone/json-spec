@@ -13,6 +13,7 @@ from decimal import Decimal
 from fractions import Fraction
 from urllib.parse import urljoin
 
+from jsonspec.validators.ecma import ecma_regex
 from jsonspec.validators.exceptions import ValidationError
 from jsonspec.validators.pointer_util import pointer_join
 from jsonspec.validators.util import json_key, ref_uri, uncamel
@@ -26,6 +27,13 @@ __all__ = ["compile", "Draft03Validator"]
 sequence_types = (list, set, tuple)
 number_types = (int, float, Decimal)
 logger = logging.getLogger(__name__)
+
+
+def _check_pattern(pattern, schema):
+    try:
+        ecma_regex(pattern)
+    except re.error as error:
+        raise CompilationError("{!r} is not a regex: {}".format(pattern, error), schema)
 
 
 @register(spec="http://json-schema.org/draft-03/schema#")
@@ -194,12 +202,14 @@ def compile(schema, pointer, context, scope=None):
         attrs["pattern"] = schm.pop("pattern")
         if not isinstance(attrs["pattern"], str):
             raise CompilationError("pattern must be a string", schema)
+        _check_pattern(attrs["pattern"], schema)
 
     if "patternProperties" in schm:
         attrs["pattern_properties"] = schm.pop("patternProperties")
         if not isinstance(attrs["pattern_properties"], dict):
             raise CompilationError("patternProperties must be an object", schema)  # noqa
         for name, value in attrs["pattern_properties"].items():
+            _check_pattern(name, schema)
             subpointer = pointer_join(pointer, "patternProperties", name)
             attrs["pattern_properties"][name] = compile(
                 value, subpointer, context, scope
@@ -539,7 +549,7 @@ class Draft03Validator(Validator):
 
     def validate_pattern(self, obj, pointer=None):
         if "pattern" in self.attrs:
-            regex = re.compile(self.attrs["pattern"])
+            regex = ecma_regex(self.attrs["pattern"])
             if not regex.search(obj):
                 self.fail("Does not match pattern", obj, pointer)
         return obj
@@ -558,7 +568,7 @@ class Draft03Validator(Validator):
                 self.fail("Required property", obj, pointer)
 
         for pattern, validator in self.attrs["pattern_properties"].items():
-            regex = re.compile(pattern)
+            regex = ecma_regex(pattern)
             for name, value in obj.items():
                 if regex.search(name):
                     with self.catch_fail():

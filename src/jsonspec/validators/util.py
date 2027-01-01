@@ -14,6 +14,7 @@ from datetime import date, datetime, timedelta, tzinfo
 from decimal import Decimal
 from urllib.parse import unquote, urljoin, urlparse
 
+from .ecma import ecma_regex
 from .exceptions import ValidationError
 
 __all__ = []
@@ -439,13 +440,13 @@ def validate_ipv6(obj):
 
 
 def validate_regex(obj):
-    # TODO implement ECMA 262 regex
-    import re
-
     try:
-        re.compile(obj)
-    except Exception as error:
-        raise ValidationError("Not a regex", obj) from error
+        ecma_regex(obj)
+    except (re.error, TypeError) as error:
+        raise ValidationError("{!r} is not a regex".format(obj), obj) from error
+    if re.search(r"(?<!\\)(?:\\\\)*\(\?<[=!]", obj):
+        # lookbehind came to ECMA 262 in 2018, after the drafts
+        raise ValidationError("{!r} is not an ECMA 262 regex".format(obj), obj)
     return obj
 
 

@@ -13,6 +13,7 @@ from decimal import Decimal
 from fractions import Fraction
 from urllib.parse import urljoin
 
+from jsonspec.validators.ecma import ecma_regex
 from jsonspec.validators.exceptions import ValidationError
 from jsonspec.validators.pointer_util import pointer_join
 from jsonspec.validators.util import json_key, merge_defaults, ref_uri, uncamel
@@ -26,6 +27,13 @@ __all__ = ["compile", "Draft04Validator"]
 sequence_types = (list, set, tuple)
 number_types = (int, float, Decimal)
 logger = logging.getLogger(__name__)
+
+
+def _check_pattern(pattern, schema):
+    try:
+        ecma_regex(pattern)
+    except re.error as error:
+        raise CompilationError("{!r} is not a regex: {}".format(pattern, error), schema)
 
 
 @register(spec="http://json-schema.org/draft-04/schema#")
@@ -224,6 +232,7 @@ def compile(schema, pointer, context, scope=None):
         attrs["pattern"] = schm.pop("pattern")
         if not isinstance(attrs["pattern"], str):
             raise CompilationError("pattern must be a string", schema)
+        _check_pattern(attrs["pattern"], schema)
 
     if "properties" in schm:
         attrs["properties"] = schm.pop("properties")
@@ -239,6 +248,7 @@ def compile(schema, pointer, context, scope=None):
         if not isinstance(attrs["pattern_properties"], dict):
             raise CompilationError("patternProperties must be an object", schema)  # noqa
         for subname, subschema in attrs["pattern_properties"].items():
+            _check_pattern(subname, schema)
             subpointer = pointer_join(pointer, "patternProperties", subname)
             compiled = compile(subschema, subpointer, context, scope)
             attrs["pattern_properties"][subname] = compiled
@@ -583,7 +593,7 @@ class Draft04Validator(Validator):
     def validate_pattern(self, obj, pointer=None):
         if "pattern" in self.attrs:
             pattern = self.attrs["pattern"]
-            if re.search(pattern, obj):
+            if ecma_regex(pattern).search(obj):
                 return obj
             self.fail("Forbidden value", obj, pointer)
         return obj
@@ -605,7 +615,7 @@ class Draft04Validator(Validator):
 
         for pattern, validator in self.attrs["pattern_properties"].items():
             for name in sorted(obj.keys()):
-                if re.search(pattern, name):
+                if ecma_regex(pattern).search(name):
                     with self.catch_fail():
                         pending.discard(name)
                         obj[name] = validator(obj[name], pointer_join(pointer, name))  # noqa
