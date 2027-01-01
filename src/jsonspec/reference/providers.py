@@ -6,9 +6,9 @@ jsonspec.reference.providers
 
 import json
 import logging
-import os
 from collections.abc import Mapping
 from importlib.metadata import entry_points as load_entry_points
+from importlib.resources import files
 from pathlib import Path
 
 from .bases import Provider
@@ -162,13 +162,9 @@ class SpecProvider(FilesystemProvider):
     """
 
     def __init__(self):
-        from jsonspec.misc import __file__ as misc
-
-        base = os.path.realpath(os.path.dirname(misc))
-        src = os.path.join(base, "schemas/")
         prefix = "http://json-schema.org/"
         super().__init__(
-            src,
+            files("jsonspec.misc") / "schemas",
             prefix,
             aliases={
                 "hyper-schema": "draft-04/hyper-schema",
