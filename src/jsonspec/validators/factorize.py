@@ -51,6 +51,11 @@ class Context:
                 schema = index[str(pointer)]
             except KeyError:
                 raise CompilationError("{!r} not registered".format(str(pointer)))
+            if not document:
+                # a subschema of this document: "#" inside it is still its root
+                return self.factory.local(
+                    schema, str(pointer), self.registry, self.spec
+                )
             return self.factory(schema, str(pointer), self.spec, index=index)
         try:
             dp = DocumentPointer(pointer)

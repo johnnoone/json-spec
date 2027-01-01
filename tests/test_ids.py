@@ -131,3 +131,22 @@ def test_a_plain_name_defined_beside_a_ref():
     assert load(schema).validate(1) == 1
     with pytest.raises(ValidationError):
         load(schema).validate("x")
+
+
+def test_refs_inside_a_plain_name_subschema_point_at_the_document():
+    schema = {
+        "required": ["r"],
+        "definitions": {
+            "a": {"id": "#foo", "properties": {"q": {"$ref": "#"}}},
+            "i": {"type": "integer"},
+            "b": {"id": "#bar", "properties": {"p": {"$ref": "#/definitions/i"}}},
+        },
+        "properties": {"x": {"$ref": "#foo"}, "y": {"$ref": "#bar"}},
+    }
+    # x.q must satisfy the whole schema, which requires r
+    with pytest.raises(ValidationError):
+        load(schema).validate({"r": 1, "x": {"q": {}}})
+    assert load(schema).validate({"r": 1, "x": {"q": {"r": 2}}})
+    with pytest.raises(ValidationError):
+        load(schema).validate({"r": 1, "y": {"p": "s"}})
+    assert load(schema).validate({"r": 1, "y": {"p": 3}})
