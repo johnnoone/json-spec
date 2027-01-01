@@ -57,8 +57,8 @@ class Registry(Provider, MutableMapping):
     def __getitem__(self, uri):
         try:
             return self.provider[uri]
-        except KeyError:
-            raise NotFound(f"{uri!r} not registered")
+        except KeyError as error:
+            raise NotFound(f"{uri!r} not registered") from error
 
     def __setitem__(self, uri, obj):
         self.provider[uri] = obj
@@ -99,8 +99,8 @@ class LocalRegistry(Registry):
     def __getitem__(self, uri):
         try:
             return self.doc if uri == self.key else self.provider[uri]
-        except (NotFound, KeyError):
-            raise NotFound(f"{uri!r} not registered")
+        except (NotFound, KeyError) as error:
+            raise NotFound(f"{uri!r} not registered") from error
 
     def __setitem__(self, uri, obj):
         if uri == self.key:

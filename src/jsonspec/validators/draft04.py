@@ -34,7 +34,9 @@ def _check_pattern(pattern, schema):
     try:
         ecma_regex(pattern)
     except re.error as error:
-        raise CompilationError(f"{pattern!r} is not a regex: {error}", schema)
+        raise CompilationError(
+            f"{pattern!r} is not a regex: {error}", schema
+        ) from error
 
 
 @register(spec="http://json-schema.org/draft-04/hyper-schema#")

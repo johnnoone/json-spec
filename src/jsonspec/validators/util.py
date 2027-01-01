@@ -315,10 +315,10 @@ def rfc3339_to_datetime(data):
         else:
             ts = time.strptime(dt, "%Y-%m-%dT%H:%M:%S")
         return datetime(*ts[:6], tzinfo=tz)
-    except ValueError:
+    except ValueError as error:
         raise ValueError(
             f"date-time {data!r} is not a valid rfc3339 date representation"
-        )
+        ) from error
 
 
 def validate_css_color(obj):
@@ -403,8 +403,8 @@ def validate_utc_millisec(obj):
         if not isinstance(obj, number_types):
             raise TypeError
         datetime.fromtimestamp(obj / 1000)
-    except (TypeError, ValueError):
-        raise ValidationError(f"{obj!r} is not a valid utc millis", obj)
+    except (TypeError, ValueError) as error:
+        raise ValidationError(f"{obj!r} is not a valid utc millis", obj) from error
     return obj
 
 
@@ -425,8 +425,8 @@ def validate_hostname(obj):
         if tokens[-1].isdigit():
             # a top-level label is never all digits (RFC 3696, section 2)
             raise ValueError
-    except (TypeError, ValueError):
-        raise ValidationError(f"{obj!r} is not a valid hostname")
+    except (TypeError, ValueError) as error:
+        raise ValidationError(f"{obj!r} is not a valid hostname") from error
     return obj
 
 
@@ -434,8 +434,10 @@ def validate_ipv4(obj):
     try:
         obj = str(obj)
         ipaddress.IPv4Address(obj)
-    except (ipaddress.AddressValueError, ipaddress.NetmaskValueError):
-        raise ValidationError(f"{obj!r} does not appear to be an IPv4 address")
+    except (ipaddress.AddressValueError, ipaddress.NetmaskValueError) as error:
+        raise ValidationError(
+            f"{obj!r} does not appear to be an IPv4 address"
+        ) from error
     return obj
 
 
@@ -446,8 +448,10 @@ def validate_ipv6(obj):
             # a zone id qualifies an address, it is not part of it
             raise ipaddress.AddressValueError(obj)
         ipaddress.IPv6Address(obj)
-    except (ipaddress.AddressValueError, ipaddress.NetmaskValueError):
-        raise ValidationError(f"{obj!r} does not appear to be an IPv6 address")
+    except (ipaddress.AddressValueError, ipaddress.NetmaskValueError) as error:
+        raise ValidationError(
+            f"{obj!r} does not appear to be an IPv6 address"
+        ) from error
     return obj
 
 

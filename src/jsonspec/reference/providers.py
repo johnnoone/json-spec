@@ -145,8 +145,8 @@ class FilesystemProvider(Provider):
         spec = self.aliases.get(spec, spec)
         try:
             return self.data[spec]
-        except (KeyError, UnboundLocalError):
-            raise NotFound(uri)
+        except (KeyError, UnboundLocalError) as error:
+            raise NotFound(uri) from error
 
     def __iter__(self):
         for spec in self.data.keys():

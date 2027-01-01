@@ -129,8 +129,8 @@ class Pointer:
                 token = StagesToken(staged)
                 token.last = False
                 tokens.append(token)
-            except ValueError:
-                raise ParseError(pointer, "pointer must start with / or int")
+            except ValueError as error:
+                raise ParseError(pointer, "pointer must start with / or int") from error
 
         if _:
             for part in children.split("/"):
@@ -222,11 +222,11 @@ class StagesToken(PointerToken):
         for i in range(0, self.stages):
             try:
                 obj = obj.parent_obj
-            except AttributeError:
+            except AttributeError as error:
                 raise UnstagedError(
                     obj,
                     f"{obj!r} must be staged before exploring its parents",
-                )
+                ) from error
         if self.member:
             return obj.parent_member
         return obj
@@ -262,7 +262,7 @@ class ChildToken(PointerToken):
             raise
         except Exception as error:
             args = [arg for arg in error.args if arg not in (self, obj)]
-            raise ExtractError(obj, *args)
+            raise ExtractError(obj, *args) from error
 
     def extract_mapping(self, obj):
         if self in obj:
@@ -282,8 +282,8 @@ class ChildToken(PointerToken):
             raise WrongType(obj, f"{str(self)!r} does not apply for sequence")
         try:
             return obj[int(self)]
-        except IndexError:
-            raise OutOfRange(obj, f"element {str(self)!r} not found")
+        except IndexError as error:
+            raise OutOfRange(obj, f"element {str(self)!r} not found") from error
 
     def __repr__(self):
         return f"<{self.__class__.__name__}({str(self)!r})>"

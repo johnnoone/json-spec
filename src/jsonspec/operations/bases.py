@@ -40,7 +40,7 @@ class Target:
                 obj = token.extract(obj, bypass_ref=True)
             except ExtractError as error:
                 if raise_onerror:
-                    raise Error(*error.args)
+                    raise Error(*error.args) from error
                 logger.debug("check %s: %s", pointer, error)
                 return False
         # equal as JSON values: true is no 1, 1 is 1.0
@@ -67,7 +67,7 @@ class Target:
             if isinstance(parent, MutableSequence):
                 parent.pop(int(token))
         except Exception as error:
-            raise Error(*error.args)
+            raise Error(*error.args) from error
 
         return Target(doc)
 
@@ -115,7 +115,7 @@ class Target:
             raise Error("already setted")
         except (OutOfBounds, OutOfRange, LastElement) as error:
             if not token.last:
-                raise NonexistentTarget(obj)
+                raise NonexistentTarget(obj) from error
             value = deepcopy(value)
             if isinstance(error, OutOfBounds):
                 error.obj[str(token)] = value
@@ -158,7 +158,7 @@ class Target:
             if isinstance(parent, MutableSequence):
                 parent[int(token)] = value
         except Exception as error:
-            raise Error(*error.args)
+            raise Error(*error.args) from error
 
         return Target(doc)
 

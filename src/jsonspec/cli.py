@@ -309,9 +309,9 @@ class AddCommand(Command):
             response = add(args.document, args.pointer, args.fragment)
             return driver.dumps(response, indent=args.indent)
         except Error as error:
-            raise Exception(error)
-        except ParseError:
-            raise Exception(f"{args.pointer} is not a valid pointer")
+            raise Exception(error) from error
+        except ParseError as error:
+            raise Exception(f"{args.pointer} is not a valid pointer") from error
 
 
 class CheckCommand(Command):
@@ -345,10 +345,10 @@ class CheckCommand(Command):
                 return "It validates"
             else:
                 raise Exception("It does not validate")
-        except Error:
-            raise Exception("It does not validate")
-        except ParseError:
-            raise Exception(f"{args.pointer} is not a valid pointer")
+        except Error as error:
+            raise Exception("It does not validate") from error
+        except ParseError as error:
+            raise Exception(f"{args.pointer} is not a valid pointer") from error
 
 
 class CopyCommand(Command):
@@ -382,9 +382,9 @@ class CopyCommand(Command):
             response = copy(args.document, args.target, args.pointer)
             return driver.dumps(response, indent=args.indent)
         except Error as error:
-            raise Exception(error)
-        except ParseError:
-            raise Exception(f"{args.pointer} is not a valid pointer")
+            raise Exception(error) from error
+        except ParseError as error:
+            raise Exception(f"{args.pointer} is not a valid pointer") from error
 
 
 class ExtractCommand(Command):
@@ -414,10 +414,12 @@ class ExtractCommand(Command):
         try:
             response = extract(args.document, args.pointer)
             return driver.dumps(response, indent=args.indent)
-        except ExtractError:
-            raise Exception(f"#{quote(args.pointer, safe='/')} does not match")
-        except ParseError:
-            raise Exception(f"{args.pointer} is not a valid pointer")
+        except ExtractError as error:
+            raise Exception(
+                f"#{quote(args.pointer, safe='/')} does not match"
+            ) from error
+        except ParseError as error:
+            raise Exception(f"{args.pointer} is not a valid pointer") from error
 
 
 class MoveCommand(Command):
@@ -451,9 +453,9 @@ class MoveCommand(Command):
             response = move(args.document, args.target, args.pointer)
             return driver.dumps(response, indent=args.indent)
         except Error as error:
-            raise Exception(error)
-        except ParseError:
-            raise Exception(f"{args.pointer} is not a valid pointer")
+            raise Exception(error) from error
+        except ParseError as error:
+            raise Exception(f"{args.pointer} is not a valid pointer") from error
 
 
 class RemoveCommand(Command):
@@ -484,10 +486,10 @@ class RemoveCommand(Command):
         try:
             response = remove(args.document, args.pointer)
             return driver.dumps(response, indent=args.indent)
-        except Error:
-            raise Exception(f"{args.pointer} does not match")
-        except ParseError:
-            raise Exception(f"{args.pointer} is not a valid pointer")
+        except Error as error:
+            raise Exception(f"{args.pointer} does not match") from error
+        except ParseError as error:
+            raise Exception(f"{args.pointer} is not a valid pointer") from error
 
 
 class ReplaceCommand(Command):
@@ -521,9 +523,9 @@ class ReplaceCommand(Command):
             response = replace(args.document, args.pointer, args.fragment)
             return driver.dumps(response, indent=args.indent)
         except Error as error:
-            raise Exception(error)
-        except ParseError:
-            raise Exception(f"{args.pointer} is not a valid pointer")
+            raise Exception(error) from error
+        except ParseError as error:
+            raise Exception(f"{args.pointer} is not a valid pointer") from error
 
 
 class ValidateCommand(Command):
@@ -561,7 +563,7 @@ class ValidateCommand(Command):
                 for reason in reasons:
                     msg += f"    - reason {reason}\n"
                 msg += "\n"
-            raise Exception(msg)
+            raise Exception(msg) from error
 
 
 def get_parser():

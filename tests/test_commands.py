@@ -24,7 +24,7 @@ def runner(cmd, args, success, result):
             raise Exception("error expected", response)
     except Exception as error:
         if success:
-            raise Exception("success expected", error)
+            raise Exception("success expected", error) from error
     else:
         assert json.loads(response) == result
 
