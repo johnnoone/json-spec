@@ -12,7 +12,6 @@ from copy import deepcopy
 from decimal import Decimal
 from fractions import Fraction
 from math import isfinite
-from urllib.parse import urljoin
 
 from jsonspec.validators.ecma import ecma_regex
 from jsonspec.validators.exceptions import ValidationError
@@ -22,6 +21,7 @@ from jsonspec.validators.util import json_key, merge_defaults, ref_uri, uncamel
 from .bases import ReferenceValidator, Validator
 from .exceptions import CompilationError
 from .factorize import register
+from .scopes import join_uri
 
 __all__ = ["compile", "Draft04Validator"]
 
@@ -61,7 +61,7 @@ def compile(schema, pointer, context, scope=None):
     if isinstance(schema.get("$ref"), str):
         # a $ref stands for its target: its siblings, id too, are ignored
         return ReferenceValidator(ref_uri(scope, schema["$ref"]), context)
-    scope = urljoin(scope, schm.pop("id", None))
+    scope = join_uri(scope, schm.pop("id", None))
 
     attrs = {}
 

@@ -12,10 +12,11 @@ from collections.abc import Mapping, MutableMapping, MutableSequence, Sequence
 from copy import deepcopy
 from datetime import date, datetime, timedelta, tzinfo
 from decimal import Decimal
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urlparse
 
 from .ecma import ecma_regex, uses_lookbehind
 from .exceptions import ValidationError
+from .scopes import join_uri
 
 __all__ = []
 
@@ -207,7 +208,7 @@ def ref_uri(scope, ref):
     The JSON pointer in its fragment stays percent-encoded (RFC 6901,
     section 6): DocumentPointer decodes it.
     """
-    return urljoin(scope, ref)
+    return join_uri(scope, ref)
 
 
 def json_key(obj):

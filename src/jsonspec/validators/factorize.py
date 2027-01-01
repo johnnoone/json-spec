@@ -7,7 +7,6 @@ jsonspec.validators.factorize
 import logging
 from collections.abc import Mapping
 from functools import partial
-from urllib.parse import urljoin
 
 from jsonspec.pointer import DocumentPointer
 from jsonspec.pointer.exceptions import ExtractError
@@ -17,7 +16,7 @@ from jsonspec.reference.util import ref
 
 from .exceptions import CompilationError
 from .formats import FormatRegistry
-from .scopes import SchemaIndex, is_plain_name, split_uri
+from .scopes import SchemaIndex, is_plain_name, join_uri, split_uri
 
 __all__ = ["Context", "Factory", "register"]
 
@@ -84,12 +83,12 @@ class Context:
         base = scope = dp.document
         for token in dp.pointer:
             if isinstance(obj, Mapping) and isinstance(obj.get("id"), str):
-                base = urljoin(base, obj["id"])
+                base = join_uri(base, obj["id"])
             obj = token.extract(obj, bypass_ref=True)
             reference = ref(obj)
             if reference and not token.last:
                 # relative to the ids around it; its target is the new base
-                target = urljoin(base, reference)
+                target = join_uri(base, reference)
                 obj = fetcher.resolve(target)
                 base = target.partition("#")[0] or base
         return obj, (None if base == scope else base)

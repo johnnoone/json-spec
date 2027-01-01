@@ -188,3 +188,20 @@ def test_a_ref_on_the_way_is_followed_from_its_base():
         validator.validate({"x": "s"})
     with pytest.raises(ValidationError):
         validator.validate({"y": "s"})
+
+
+def test_ids_under_a_urn_base():
+    # urljoin knows no urn: a fragment still joins onto any base
+    schema = {
+        "id": "urn:uuid:deadbeef-1234-ff00-00ff-4321feebdaed",
+        "properties": {
+            "foo": {"$ref": "urn:uuid:deadbeef-1234-ff00-00ff-4321feebdaed#something"},
+            "bar": {"$ref": "#/definitions/bar"},
+        },
+        "definitions": {"bar": {"id": "#something", "type": "string"}},
+    }
+    assert load(schema).validate({"foo": "x", "bar": "y"})
+    with pytest.raises(ValidationError):
+        load(schema).validate({"foo": 12})
+    with pytest.raises(ValidationError):
+        load(schema).validate({"bar": 12})

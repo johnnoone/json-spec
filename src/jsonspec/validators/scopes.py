@@ -23,6 +23,19 @@ _SCHEMA_LISTS = ("allOf", "anyOf", "oneOf", "items", "extends", "type", "disallo
 _SCHEMA_MAPS = ("properties", "patternProperties", "definitions", "dependencies")
 
 
+def join_uri(base, reference):
+    """Resolve ``reference`` against ``base`` (RFC 3986, section 5.2).
+
+    urljoin resolves nothing against a scheme it does not know as
+    hierarchical, such as urn: a fragment still replaces the base's.
+    """
+    if not reference:
+        return base
+    if reference.startswith("#"):
+        return (base or "").partition("#")[0] + reference
+    return urljoin(base, reference)
+
+
 def split_uri(uri):
     """Split ``uri`` into its document and its fragment."""
     document, _, fragment = str(uri).partition("#")
@@ -80,7 +93,7 @@ class SchemaIndex(MutableMapping):
         if not isinstance(schema.get("$ref"), str) and isinstance(
             schema.get("id"), str
         ):
-            base = urljoin(base, schema["id"])
+            base = join_uri(base, schema["id"])
             document, fragment = split_uri(base)
             if not fragment:
                 self.names.setdefault(document, schema)
