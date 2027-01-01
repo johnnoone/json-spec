@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: uv run --locked ruff format --check .
       - run: uv run --locked ruff check .
 
@@ -32,7 +32,7 @@ jobs:
         with:
           # the JSON-Schema-Test-Suite lives in tests/suite
           submodules: true
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           python-version: ${{ matrix.python-version }}
       - run: uv run --locked pytest --cov --cov-report=term-missing
@@ -41,7 +41,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+        with:
+          # the sdist ships tests/suite so its tests can run
+          submodules: true
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: uv build
       - name: Smoke-test the wheel outside the source tree
         run: >-

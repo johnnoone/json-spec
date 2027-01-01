@@ -659,7 +659,7 @@ class Draft04Validator(Validator):
         """
         Returns True, beceause it is meaningless in draft04.
         """
-        logger.warn("asking for is_optional")
+        logger.warning("asking for is_optional")
         return True
 
     def fail(self, reason, obj, pointer=None):

@@ -93,9 +93,9 @@ class FormatRegistry:
                 pass
 
         if error:
-            logger.warn("Unable to load %s: %s is missing", name, error)
+            logger.warning("Unable to load %s: %s is missing", name, error)
         else:
-            logger.warn("%s is not defined", name)
+            logger.warning("%s is not defined", name)
 
         def fallback(obj):
             logger.info("Unable to validate %s: %s is missing", name, error)
